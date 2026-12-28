@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'rea
 import type { Molecule } from '../chem/molecule.ts';
 import { parseCode } from '../chem/structure.ts';
 import { judge, judgeReaction, reactionEnergy, reactionPar, settled } from '../game/rules.ts';
-import { useGame, type Feedback, type Mode } from '../game/store.ts';
+import { cutting, useGame, type Feedback, type Mode } from '../game/store.ts';
 import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
+import { syntheses } from '../levels/syntheses.ts';
 import { Board } from './Board.tsx';
 import { DiscoveryMap, mapOf } from './DiscoveryMap.tsx';
 import { Energy } from './Energy.tsx';
-import { CodeFormula, Formula } from './Formula.tsx';
+import { CodeFormula, CodeList, Formula } from './Formula.tsx';
 import { MODES } from './modes.ts';
 import { linkTo, replaceWith } from './route.ts';
 import { Thumb } from './Thumb.tsx';
@@ -72,7 +73,10 @@ function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: num
 /** Starts the level in the address, and shows it once the game has it on the board. */
 export function Play({ mode, id }: { mode: Mode; id: string }) {
   const open = useGame((game) => game.open);
-  const ready = useGame((game) => game.mode === mode && (mode === 'reactions' ? game.reaction : game.level).id === id);
+  const ready = useGame((game) => {
+    const open = { find: game.level, reactions: game.reaction, synthesis: game.synthesis }[mode];
+    return game.mode === mode && open.id === id;
+  });
   // Before the first paint, so nothing flickers.
   useLayoutEffect(() => open(mode, id), [open, mode, id]);
   return ready ? <Playing /> : null;
@@ -80,7 +84,7 @@ export function Play({ mode, id }: { mode: Mode; id: string }) {
 
 function Playing() {
   const game = useGame();
-  const { mode, level, molecule, feedback, found, here, reaction, cuts, past } = game;
+  const { mode, level, molecule, feedback, found, here, reaction, cuts, past, synthesis, step } = game;
   const wide = useWide();
   const map = useRef<HTMLDialogElement>(null);
   const par = useMemo(() => reactionPar(reaction), [reaction]);
@@ -95,17 +99,43 @@ function Playing() {
     return () => clearTimeout(timer);
   }, [mode, level, molecule, game.settle]);
 
+  const solved = feedback?.kind === 'reacted';
+  const lastStep = mode === 'synthesis' && step === synthesis.steps.length - 1;
   const text = !feedback
-    ? mode === 'reactions'
+    ? cutting(mode)
       ? reactionHint(reaction, molecule, cuts)
       : hint(level, molecule)
-    : feedbackText(level, feedback, done, cuts, par);
+    : solved && mode === 'synthesis'
+      ? lastStep
+        ? `${synthesis.name} is finished!`
+        : `${reaction.name}! Keep it for the next step.`
+      : feedbackText(level, feedback, done, cuts, par);
   const about =
-    feedback?.kind === 'reacted'
-      ? reaction.about
+    solved
+      ? lastStep
+        ? synthesis.about
+        : reaction.about
       : feedback && ['found', 'reread', 'changed'].includes(feedback.kind) && 'code' in feedback
         ? level.forms.find((form) => form.code === feedback.code)!.about
         : null;
+
+  const goalList = (codes: string[], keep?: string[]) => (
+    <ul className="goal" aria-label="Goal">
+      {[...new Set(codes)].map((code) => {
+        const times = codes.filter((other) => other === code).length;
+        return (
+          <li key={code}>
+            {parseCode(code).atoms.length > 1 && <Thumb code={code} />}
+            <span>
+              {times > 1 && `${times} × `}
+              <CodeFormula code={code} />
+              {keep && !keep.includes(code) && <em> set aside</em>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   const mapView = (onPick: (code: string) => void) => (
     <DiscoveryMap level={level} found={codes} here={here} onPick={onPick} />
@@ -121,29 +151,55 @@ function Playing() {
     const following = levels[levels.indexOf(level) + 1];
     if (done && following) next = { label: 'Next level', go: () => replaceWith(linkTo(mode, following.id)) };
     if (level.links.length > 0 && wide) panel = mapView(game.revisit);
+  } else if (mode === 'synthesis') {
+    const { steps } = synthesis;
+    const last = step === steps.length - 1;
+    const energy = reactionEnergy(reaction);
+    title = <>Make {synthesis.name}</>;
+    count = <Energy left={energy - cuts} of={energy} />;
+    if (solved) {
+      const following = syntheses[syntheses.indexOf(synthesis) + 1];
+      if (!last) next = { label: 'Next step', go: game.nextStep };
+      else if (following) next = { label: 'Next compound', go: () => replaceWith(linkTo(mode, following.id)) };
+    }
+    if (feedback?.kind === 'failed') next = { label: 'Try again', go: game.clear };
+    panel = (
+      <>
+        <ol className="steps" aria-label="Steps">
+          <li className="done"><CodeList codes={steps[0]!.add} /></li>
+          {steps.map((item, i) => {
+            // What the next step brings is written here, before the arrow that leads to it.
+            const brings = steps[i + 1]?.add ?? [];
+            return (
+              <li
+                key={item.name}
+                className={i === step ? 'now' : i < step ? 'done' : ''}
+                aria-current={i === step ? 'step' : undefined}
+              >
+                {item.name}
+                {brings.length > 0 && (
+                  // Dim until the step that brings them in, so only what is on the board stands out.
+                  <span className={i >= step ? 'later' : ''}> + <CodeList codes={brings} /></span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="note">Step {step + 1} of {steps.length}. Turn everything on the board into:</p>
+        {goalList(reaction.goal, last ? undefined : steps[step]!.keep ?? reaction.goal)}
+      </>
+    );
   } else {
     title = reaction.name;
     const energy = reactionEnergy(reaction);
     count = <Energy left={energy - cuts} of={energy} />;
     const following = reactions[reactions.indexOf(reaction) + 1];
-    if (feedback?.kind === 'reacted' && following) {
-      next = { label: 'Next reaction', go: () => replaceWith(linkTo(mode, following.id)) };
-    }
+    if (solved && following) next = { label: 'Next reaction', go: () => replaceWith(linkTo(mode, following.id)) };
     if (feedback?.kind === 'failed') next = { label: 'Try again', go: () => game.open(mode, reaction.id) };
     panel = (
       <>
         <p className="note">Turn everything on the board into:</p>
-        <ul className="goal" aria-label="Goal">
-          {[...new Set(reaction.goal)].map((code) => {
-            const times = reaction.goal.filter((other) => other === code).length;
-            return (
-              <li key={code}>
-                {parseCode(code).atoms.length > 1 && <Thumb code={code} />}
-                <span>{times > 1 && `${times} × `}<CodeFormula code={code} /></span>
-              </li>
-            );
-          })}
-        </ul>
+        {goalList(reaction.goal)}
       </>
     );
   }
@@ -181,8 +237,8 @@ function Playing() {
       <footer>
         <button onClick={game.undo} disabled={past.length === 0}>Undo</button>
         {feedback?.kind !== 'failed' && (
-          <button onClick={game.clear} disabled={mode === 'reactions' ? past.length === 0 : molecule.bonds.length === 0}>
-            {mode === 'reactions' ? 'Start again' : 'Clear board'}
+          <button onClick={game.clear} disabled={cutting(mode) ? past.length === 0 : molecule.bonds.length === 0}>
+            {cutting(mode) ? 'Start again' : 'Clear board'}
           </button>
         )}
         {mode === 'find' && level.links.length > 0 && !wide && (

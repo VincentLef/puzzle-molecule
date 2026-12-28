@@ -2,10 +2,11 @@
 
 A browser puzzle game. Each level gives a formula. Bond its atoms within their valence limits, and find every way they can connect.
 
-There are two ways to play:
+There are three ways to play:
 
 - **Find them all:** a map links forms that are one moved bond apart, and shows where new ones are waiting. Some forms do not last and turn into another one.
 - **Reactions:** cut and bond the molecules on the board until they have become others, before the energy runs out. Each cut uses one.
+- **Synthesis:** build a well-known compound from basic molecules in several steps. What a step makes stays on the board for the next step, and each step has its own energy.
 
 ## Run it
 
@@ -26,7 +27,7 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 ## Where things are
 
 - `src/chem`: valence, the same-structure check, and the search for every form of a formula. No interface code.
-- `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions.
+- `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions and `syntheses.ts` the multi-step syntheses.
 - `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`) and state (`store.ts`).
 - `src/ui`: React screens (`Menu`, `LevelList`, `Play`; `route.ts` keeps the current one in the address) and the SVG board. Colours and atom styles are in `style.css`.
 
@@ -45,3 +46,15 @@ Its two boards are in `src/levels/tutorial.ts`, and what it says is in `src/game
 ## Add a reaction
 
 Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms. The energy is that number plus two (`SPARE_ENERGY` in `src/game/rules.ts`), and doing it with the fewest cuts earns a star.
+
+## Add a synthesis
+
+Add it to `src/levels/syntheses.ts`. A synthesis is a list of steps, and each step is a small
+reaction: `add` puts new molecules on the board beside what the last step kept, `goal` is
+everything the step must make, and `keep` says which of those go on to the next step. The
+last step's `name` is the name of the compound.
+
+Every code in `goal` must be the canonical code of that molecule, the same form the board
+produces, and each step must keep to about twelve atoms, because the fewest cuts are worked
+out by trying every way to match them. `npm test` checks that a step's atoms balance, that its
+goal is reachable, and that nothing starts the board already solved.

@@ -18,7 +18,7 @@ export const TUTORIAL = '#find-tutorial';
 
 export function parseRoute(hash: string): Route {
   if (hash === TUTORIAL) return { screen: 'tutorial' };
-  const [, mode, id] = /^#(find|reactions)(?:-(.+))?$/.exec(hash) ?? [];
+  const [, mode, id] = /^#(find|reactions|synthesis)(?:-(.+))?$/.exec(hash) ?? [];
   if (!mode) return { screen: 'menu' };
   const known = itemsOf(mode as Mode).some((item) => item.id === id);
   return known

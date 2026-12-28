@@ -128,7 +128,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
   };
 
   const free = freeValences(molecule);
-  const complete = mode !== 'reactions' && judge(level, molecule).kind === 'form';
+  const complete = mode === 'find' && judge(level, molecule).kind === 'form';
   // An unstable form shakes before it changes.
   const trembling = mode === 'find' && complete && settled(level, molecule) !== null;
   const failed = feedback?.kind === 'failed';
