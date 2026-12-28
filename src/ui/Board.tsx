@@ -14,9 +14,6 @@ import { useTween } from './useTween.ts';
 const COLOURS: Record<Element, Colour> = {
   H: 'hydrogen', C: 'chalk', N: 'accent', O: 'oxygen', F: 'chalk', Cl: 'chalk', Br: 'chalk',
 };
-/** The board is never narrower or lower than this, in board units. */
-const MIN_WIDTH = 480;
-const MIN_HEIGHT = 560;
 const RADIUS = 25;
 /** Where a bond meets the circle of an atom, from its centre. */
 const RIM = RADIUS - 1;
@@ -31,7 +28,7 @@ const REACH_ONTO = 46;
 const REACH_NEIGHBOUR = 24;
 /** A tap this close to a bond, outside every atom's circle, is on the bond. Half of .bond-hit in style.css. */
 const BOND_REACH = 17;
-/** Movement below this is a tap, not a drag. */
+/** Movement below this is a tap, not a drag. A busy board has more units for the same movement of a finger. */
 const TAP = 10;
 
 interface Drag {
@@ -51,7 +48,7 @@ interface Drag {
  * or cuts it in a reaction. In the tutorial a hand shows the move in `guide`.
  */
 export function Board({ guide = null }: { guide?: Move | null }) {
-  const { molecule, points: target, size, mode, level, feedback, bond, tapBond, drop, resize } = useGame();
+  const { molecule, points: target, size, zoom, mode, level, feedback, bond, tapBond, drop, resize } = useGame();
   const { t } = useWords();
   const svg = useRef<SVGSVGElement>(null);
   const [drag, showDrag] = useState<Drag | null>(null);
@@ -71,8 +68,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
       if (!width || !height) return;
-      const scale = Math.max(MIN_WIDTH / width, MIN_HEIGHT / height);
-      resize({ width: Math.round(width * scale), height: Math.round(height * scale) });
+      resize({ width, height });
     });
     observer.observe(svg.current!);
     return () => observer.disconnect();
@@ -141,7 +137,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
   const release = (held: Drag, event: PointerEvent) => {
     const end = locate(event);
     setDrag(null);
-    if (Math.hypot(end.x - held.start.x, end.y - held.start.y) < TAP) {
+    if (Math.hypot(end.x - held.start.x, end.y - held.start.y) < TAP * zoom) {
       const under = bondUnder(held.atom, held.start);
       if (under === -1) pick(held.atom);
       else {
@@ -191,7 +187,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       }}
       onPointerCancel={() => setDrag(null)}
     >
-      <Notes {...size} />
+      <Notes {...size} zoom={zoom} />
       {molecule.bonds.map(({ a, b, order }, i) => {
         const p = points[a]!;
         const q = points[b]!;
@@ -217,7 +213,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
               pressed.current = null;
               if (press?.pointer !== event.pointerId) return;
               const end = locate(event);
-              if (Math.hypot(end.x - press.start.x, end.y - press.start.y) < TAP) tapBond(i);
+              if (Math.hypot(end.x - press.start.x, end.y - press.start.y) < TAP * zoom) tapBond(i);
             }}
             // A click without a pointer comes from a screen reader.
             onClick={(event) => {

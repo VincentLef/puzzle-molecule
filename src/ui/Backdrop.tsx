@@ -225,11 +225,12 @@ function Sketches({ width, height }: { width: number; height: number }) {
 }
 
 /** Faint notes near the edges of the board. They are inside its drawing, so they keep their place when it is resized. */
-export const Notes = memo(function Notes({ width, height }: { width: number; height: number }) {
+export const Notes = memo(function Notes({ width, height, zoom }: { width: number; height: number; zoom: number }) {
   return (
-    <g className="mark notes" aria-hidden="true">
+    // The notes stay the same size when a busy board makes its atoms smaller.
+    <g className="mark notes" aria-hidden="true" transform={`scale(${zoom})`}>
       <Suspense>
-        <Sketches width={width} height={height} />
+        <Sketches width={width / zoom} height={height / zoom} />
       </Suspense>
     </g>
   );
