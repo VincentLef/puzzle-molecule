@@ -29,7 +29,7 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 - `src/chem`: valence, the same-structure check, and the search for every form of a formula. No interface code.
 - `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions and `syntheses.ts` the multi-step syntheses.
 - `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`) and state (`store.ts`).
-- `src/ui`: React screens (`Menu`, `LevelList`, `Play`; `route.ts` keeps the current one in the address) and the SVG board. Colours and atom styles are in `style.css`.
+- `src/ui`: React screens (`Menu`, `LevelList`, `Play`; `route.ts` keeps the current one in the address) and the SVG board. Colours are in `style.css`. The chalk atoms and bonds of the board are drawn once on a canvas in `chalk.ts` and shown as images, so they stay smooth to drag.
 
 ## Add a level
 

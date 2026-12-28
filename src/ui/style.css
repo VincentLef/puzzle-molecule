@@ -241,7 +241,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 .bond { cursor: pointer; }
 .bond-hit { stroke: transparent; stroke-width: 34; }
-.bond:hover .stroke { stroke: var(--accent); }
+/* On the board, atoms and bonds are the images of chalk.ts. Their plain lines only show for hover and focus. */
+.mark { pointer-events: none; }
+.board .bond .stroke, .board .disc { stroke: transparent; }
+.board .bond:hover .stroke { stroke: var(--accent); }
 
 .atom { cursor: grab; color: var(--chalk); }
 .atom:active { cursor: grabbing; }
@@ -252,12 +255,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .disc { fill: var(--board); stroke: currentColor; stroke-width: 2.5; }
 .symbol { font: 400 31px var(--display); }
 .atom-H .symbol { font-size: 27px; }
-.open { fill: currentColor; }
-.filled { color: var(--hydrogen); }
-.filled text { font: 400 20px var(--display); }
-.active .disc { stroke: var(--accent); stroke-width: 4; }
 .atom:focus, .bond:focus { outline: none; }
-.atom:focus-visible .disc, .bond:focus-visible .stroke { stroke: var(--accent); stroke-width: 5; }
+.board .atom:focus-visible .disc, .board .bond:focus-visible .stroke { stroke: var(--accent); stroke-width: 5; }
 /* The tutorial's pointing hand. Its fingertip is at 0, 0. */
 .hand { pointer-events: none; }
 .hand path { fill: var(--board); stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
