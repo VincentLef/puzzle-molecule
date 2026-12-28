@@ -16,6 +16,7 @@ import { linkTo, replaceWith } from './route.ts';
 import { Steps } from './Steps.tsx';
 import { Thumb } from './Thumb.tsx';
 import { useWide } from './useWide.ts';
+import { Zoom } from './Zoom.tsx';
 
 /** Time to read about an unstable form before it changes. Its shake in style.css starts a little earlier. */
 const SETTLE_AFTER = 4000;
@@ -123,18 +124,25 @@ function Playing() {
         ? level.forms.find((form) => form.code === feedback.code)!.about
         : null;
 
-  const goalList = (codes: string[], keep?: string[]) => (
+  /** The molecules to make. With `zoom`, the name of the first one, their drawings can be enlarged. */
+  const goalList = (codes: string[], keep?: string[], zoom?: string) => (
     <ul className="goal" aria-label="Goal">
       {[...new Set(codes)].map((code) => {
         const times = codes.filter((other) => other === code).length;
-        return (
-          <li key={code}>
-            {parseCode(code).atoms.length > 1 && <Thumb code={code} />}
+        const drawn = parseCode(code).atoms.length > 1;
+        const item = (
+          <>
+            {drawn && <Thumb code={code} />}
             <span>
               {times > 1 && `${times} × `}
               <CodeFormula code={code} />
               {keep && !keep.includes(code) && <em> set aside</em>}
             </span>
+          </>
+        );
+        return (
+          <li key={code}>
+            {drawn && zoom ? <Zoom code={code} name={code === codes[0] ? zoom : undefined}>{item}</Zoom> : item}
           </li>
         );
       })}
@@ -183,7 +191,7 @@ function Playing() {
                 {i > 0 && brings.length > 0 && <>, with <CodeList codes={brings} /></>}
                 {i === step ? '. Turn the board into:' : `. ${item.name}`}
               </p>
-              {goalList(item.goal, kept)}
+              {goalList(item.goal, kept, i === step ? item.name : undefined)}
             </li>
           );
         })}

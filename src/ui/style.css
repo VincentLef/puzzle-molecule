@@ -131,6 +131,10 @@ aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direc
 .goal { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .goal li { display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 1.5px solid var(--dim); border-radius: 10px; }
 .goal em { font-style: normal; font-size: 0.85rem; color: var(--dim); }
+/* A goal that opens a large drawing. The button fills the frame of its item. */
+.goal li:has(> .enlarge) { padding: 0; border-color: var(--accent); }
+.enlarge { position: relative; display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 0; border-radius: 10px; cursor: zoom-in; }
+.glass { position: absolute; bottom: 5px; right: 4px; width: 17px; height: 17px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
 
 /* The whole route of a synthesis: every step, with the one on the board in full size. */
 .route { list-style: none; margin: 0; padding: 0; display: grid; justify-items: center; gap: 2px; }
@@ -180,6 +184,10 @@ aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direc
 
 dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 16px; color: inherit; background: var(--board); }
 dialog[open] { display: flex; flex-direction: column; gap: 10px; }
+.zoom { margin: auto; width: min(100% - 32px, 680px); height: fit-content; padding: 24px; border: 1.5px solid var(--dim); border-radius: 14px; align-items: center; cursor: zoom-out; }
+.zoom::backdrop { background: rgb(0 0 0 / 0.6); }
+.goal .zoom .thumb { width: 100%; height: min(56dvh, 380px); }
+.zoom p { font-size: 1.4rem; }
 
 header { display: flex; justify-content: space-between; align-items: baseline; }
 h1 { font: 400 2.3rem / 1.1 var(--display); }
@@ -230,7 +238,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   aside { width: 100%; flex: none; }
   /* One step at a time, so the panel does not eat the board. */
   .steps { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; }
-  .steps button { padding: 0; border: 0; font-size: 2rem; }
+  .steps > button { padding: 0; border: 0; font-size: 2rem; }
   .route { display: flex; align-items: center; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .route > li { flex: 0 0 100%; scroll-snap-align: center; }
   .route > li + li::before { content: none; }
@@ -251,6 +259,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   main:has(.play) h1 { font-size: 1.6rem; }
   .goal .thumb, .route .done .thumb, .route .later .thumb { width: 74px; height: 40px; }
   .goal li, .route .done .goal li, .route .later .goal li { padding: 2px 12px; }
+  .goal li:has(> .enlarge) { padding: 0; }
+  .enlarge { padding: 2px 12px; }
+  .glass { top: 2px; right: 2px; bottom: auto; width: 14px; height: 14px; }
   .gauge { padding-top: 4px; }
   .gauge .energy svg { width: 18px; height: 28px; }
 }
@@ -274,6 +285,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   footer button { padding: 4px 12px; }
   .goal .thumb, .route .done .thumb, .route .later .thumb { width: 74px; height: 40px; }
   .goal li, .route .done .goal li, .route .later .goal li { padding: 2px 10px; }
+  .goal li:has(> .enlarge) { padding: 0; }
+  .enlarge { padding: 2px 10px; }
+  .glass { top: 2px; right: 2px; bottom: auto; width: 14px; height: 14px; }
   .gauge { padding-top: 4px; }
   .gauge .energy svg { width: 18px; height: 28px; }
 }
