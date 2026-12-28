@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import data from '../src/levels/levels.json' with { type: 'json' };
+import type { Level } from '../src/levels/build.ts';
+
+const levels = data as Level[];
 
 /** Bonds by tapping one atom, then the other. Dragging is covered in game.spec.ts. */
 async function bond(page: Page, pairs: [number, number][]) {
@@ -181,4 +185,64 @@ test('the steps are a carousel on a phone, and a column on a computer', async ({
   const board = (await page.locator('.board').boundingBox())!;
   const panel = (await page.locator('aside').boundingBox())!;
   expect(board.height).toBeGreaterThan(2 * panel.height);
+});
+
+test('undo after moving an atom of a finished step keeps the step finished', async ({ page }) => {
+  await page.goto('/#synthesis-vinegar');
+  await cut(page, ['0-1', '6-7']);
+  await bond(page, [[1, 6], [0, 7]]);
+  await expect(page.getByRole('button', { name: 'Next step' })).toBeVisible();
+  await page.waitForTimeout(400);
+  const box = (await page.locator('[data-atom="0"] .disc').boundingBox())!;
+  const board = (await page.locator('.board').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(board.x + 30, board.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(status(page)).toContainText('Ethanol! Keep it for the next step.');
+  // The step before the last bond is not finished.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Next step' })).toHaveCount(0);
+});
+
+test('a synthesis goes on where it stopped', async ({ page }) => {
+  await page.goto('/#synthesis-vinegar');
+  await cut(page, ['0-1', '6-7']);
+  await bond(page, [[1, 6], [0, 7]]);
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.reload();
+  await expect(page.getByRole('list', { name: 'Steps' })).toContainText('Step 2. Turn the board into:');
+  await expect(page.locator('[data-atom]')).toHaveCount(9);
+});
+
+for (const [width, height] of [[360, 640], [412, 732], [844, 390], [915, 412]] as const) {
+  test(`the goal is whole and the board has room at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [link, goal] of [['reactions-methane', 'aside > .goal'], ['synthesis-aspirin', '.now .goal']] as const) {
+      await page.goto(`/#${link}`);
+      await expect(page.locator(goal)).toBeInViewport({ ratio: 1 });
+      const panel = (await page.locator('aside').boundingBox())!;
+      const box = (await page.locator(goal).boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(panel.y + panel.height + 1);
+      expect((await page.locator('.board').boundingBox())!.height).toBeGreaterThan(240);
+    }
+  });
+}
+
+test('the cards of the largest map stay clear of each other', async ({ page, isMobile }) => {
+  const level = levels.find(({ id }) => id === 'c4h10o')!;
+  const state = { found: { c4h10o: level.forms.map(({ code }) => code) }, reacted: {}, made: {}, taught: true };
+  await page.addInitScript((saved) => localStorage.setItem('puzzle-molecule', saved), JSON.stringify({ state, version: 1 }));
+  await page.goto('/#find-c4h10o');
+  if (isMobile) await page.getByRole('button', { name: /^Map/ }).click();
+  await expect(page.locator('.map button')).toHaveCount(7);
+  const cards = await Promise.all((await page.locator('.map button').all()).map((card) => card.boundingBox()));
+  cards.forEach((a, i) => {
+    for (const b of cards.slice(i + 1)) {
+      const wide = Math.min(a!.x + a!.width, b!.x + b!.width) - Math.max(a!.x, b!.x);
+      const high = Math.min(a!.y + a!.height, b!.y + b!.height) - Math.max(a!.y, b!.y);
+      expect(Math.min(wide, high)).toBeLessThanOrEqual(0);
+    }
+  });
 });

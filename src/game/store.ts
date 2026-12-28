@@ -66,7 +66,7 @@ interface GameState extends Board {
   past: Board[];
   feedback: Feedback | null;
 
-  /** Starts a level, a reaction, or a synthesis at its first step, with a fresh board. */
+  /** Starts a level, a reaction, or a synthesis at its first unfinished step, with a fresh board. */
   open: (mode: Mode, id: string) => void;
   /** Puts the next step of the synthesis on the board, keeping what this one made. */
   nextStep: () => void;
@@ -190,7 +190,10 @@ export const useGame = create<GameState>()(
             set({ mode, reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
           } else if (mode === 'synthesis') {
             const synthesis = syntheses.find((candidate) => candidate.id === id) ?? syntheses[0]!;
-            set({ mode, synthesis, step: 0, reaction: stepReaction(synthesis, 0) });
+            // Goes on after the last step finished. A finished synthesis starts over.
+            const done = get().made[synthesis.id] ?? 0;
+            const step = done < synthesis.steps.length ? done : 0;
+            set({ mode, synthesis, step, reaction: stepReaction(synthesis, step) });
           } else {
             set({ mode, level: levels.find((candidate) => candidate.id === id) ?? first });
           }
@@ -268,16 +271,20 @@ export const useGame = create<GameState>()(
           set({ feedback: { kind: 'changed', from: next.from, code: next.to, at: ++ticks } });
         },
         undo: () => {
-          const { past, mode, level, here } = get();
+          const { past, mode, level, reaction, here } = get();
           const last = past.at(-1);
           if (!last) return;
-          const verdict = mode === 'find' && judge(level, last.molecule);
-          set({
-            ...last,
-            past: past.slice(0, -1),
-            feedback: null,
-            here: verdict && verdict.kind === 'form' ? verdict.code : here,
-          });
+          const board = { ...last, past: past.slice(0, -1) };
+          // Going back to a finished board, after only moving an atom for example, leaves it finished.
+          if (cutting(mode)) {
+            const done = judgeReaction(reaction, last.molecule).kind === 'done';
+            set({ ...board, feedback: done ? { kind: 'reacted', at: ++ticks } : null });
+            return;
+          }
+          const verdict = judge(level, last.molecule);
+          if (verdict.kind === 'form') {
+            set({ ...board, feedback: { kind: 'reread', code: verdict.code, at: ++ticks }, here: verdict.code });
+          } else set({ ...board, feedback: null, here });
         },
         clear: () => {
           const { past } = get();

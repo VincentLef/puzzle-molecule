@@ -31,9 +31,11 @@ interface Props {
 export function DiscoveryMap({ level, found, here, onPick }: Props) {
   const { known, at, lines, visible, next } = mapOf(level, found, here);
   if (!known.includes(true)) return <p className="note">Find a first form to start the map.</p>;
+  // Many forms need smaller cards to stay clear of each other.
+  const crowded = level.forms.length > 5;
   const place = (i: number) => {
     const angle = -Math.PI / 2 + (2 * Math.PI * i) / level.forms.length;
-    return { x: 50 + 33 * Math.cos(angle), y: 50 + 39 * Math.sin(angle) };
+    return { x: 50 + (crowded ? 35 : 33) * Math.cos(angle), y: 50 + 39 * Math.sin(angle) };
   };
   return (
     <>
@@ -44,7 +46,7 @@ export function DiscoveryMap({ level, found, here, onPick }: Props) {
             ? `${next === 1 ? '1 new form is' : `${next} new forms are`} one moved bond away.`
             : 'Nothing new next to this form.'}
       </p>
-      <div className="map">
+      <div className={crowded ? 'map crowded' : 'map'}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {lines.map(({ a, b, near }) => {
             const [p, q] = [place(a), place(b)];

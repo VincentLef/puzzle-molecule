@@ -19,6 +19,10 @@ const REACH = 100;
  * bonded atoms already rest within REACH, and to be told that a bond is refused.
  */
 const REACH_ONTO = 46;
+/** A bonded neighbour this close is meant even when another atom could take the bond. */
+const REACH_NEIGHBOUR = 24;
+/** A tap this close to a bond, outside every atom's circle, is on the bond. Half of .bond-hit in style.css. */
+const BOND_REACH = 17;
 /** Movement below this is a tap, not a drag. */
 const TAP = 10;
 
@@ -48,6 +52,8 @@ export function Board({ guide = null }: { guide?: Move | null }) {
     latest.current = next;
     showDrag(next);
   };
+  /** Where a pointer went down on a bond. */
+  const pressed = useRef<{ pointer: number; start: Point } | null>(null);
   const points = useTween(target, drag?.points ?? null);
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -75,7 +81,8 @@ export function Board({ guide = null }: { guide?: Move | null }) {
   };
 
   /**
-   * The atom a drop would act on now: the nearest one that can take the bond,
+   * The atom a drop would act on now: the nearest one that can take the bond, where
+   * a new neighbour comes before one the atom is already bonded to and only passes over,
    * or else an atom right under the held one, whose refusal is worth showing.
    */
   const partner = ({ atom, points: now }: Drag): number | null => {
@@ -86,10 +93,11 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       .sort((p, q) => p.distance - q.distance);
     const bonded = (i: number) =>
       molecule.bonds.some(({ a, b }) => (a === atom && b === i) || (a === i && b === atom));
-    const able = near.find(
+    const able = near.filter(
       ({ i, distance }) => distance < (bonded(i) ? REACH_ONTO : REACH) && connect(molecule, atom, i),
     );
-    return (able ?? near.find(({ distance }) => distance < REACH_ONTO))?.i ?? null;
+    const best = able.find(({ i, distance }) => !bonded(i) || distance < REACH_NEIGHBOUR) ?? able[0];
+    return (best ?? near.find(({ distance }) => distance < REACH_ONTO))?.i ?? null;
   };
 
   const pick = (atom: number) => {
@@ -98,6 +106,21 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       setPicked(null);
       bond(picked, atom);
     }
+  };
+
+  /** The bond of an atom under a point outside its circle, where the atom's touch area covers the bond. */
+  const bondUnder = (atom: number, { x, y }: Point): number => {
+    const p = points[atom]!;
+    if (Math.hypot(x - p.x, y - p.y) <= RADIUS) return -1;
+    const off = molecule.bonds.map(({ a, b }) => {
+      if (a !== atom && b !== atom) return Infinity;
+      const q = points[a === atom ? b : a]!;
+      const [dx, dy] = [q.x - p.x, q.y - p.y];
+      const along = ((x - p.x) * dx + (y - p.y) * dy) / (dx * dx + dy * dy || 1);
+      return along < 0 || along > 1 ? Infinity : Math.hypot(x - p.x - along * dx, y - p.y - along * dy);
+    });
+    const least = Math.min(...off);
+    return least <= BOND_REACH ? off.indexOf(least) : -1;
   };
 
   const follow = (held: Drag, event: PointerEvent): Drag => {
@@ -110,7 +133,12 @@ export function Board({ guide = null }: { guide?: Move | null }) {
     const end = locate(event);
     setDrag(null);
     if (Math.hypot(end.x - held.start.x, end.y - held.start.y) < TAP) {
-      pick(held.atom);
+      const under = bondUnder(held.atom, held.start);
+      if (under === -1) pick(held.atom);
+      else {
+        setPicked(null);
+        tapBond(under);
+      }
       return;
     }
     setPicked(null);
@@ -167,7 +195,21 @@ export function Board({ guide = null }: { guide?: Move | null }) {
             tabIndex={0}
             data-bond={`${a}-${b}`}
             aria-label={`${kind} bond, ${NAMES[molecule.atoms[a]!]} ${a + 1} to ${NAMES[molecule.atoms[b]!]} ${b + 1}`}
-            onClick={() => tapBond(i)}
+            // Not a click: a phone's browser drops the click of a tap that soon follows a quick drag.
+            onPointerDown={(event) => {
+              pressed.current = event.button === 0 ? { pointer: event.pointerId, start: locate(event) } : null;
+            }}
+            onPointerUp={(event) => {
+              const press = pressed.current;
+              pressed.current = null;
+              if (press?.pointer !== event.pointerId) return;
+              const end = locate(event);
+              if (Math.hypot(end.x - press.start.x, end.y - press.start.y) < TAP) tapBond(i);
+            }}
+            // A click without a pointer comes from a screen reader.
+            onClick={(event) => {
+              if (event.detail === 0) tapBond(i);
+            }}
             onKeyDown={onKey(() => tapBond(i))}
           >
             <line className="bond-hit" x1={p.x} y1={p.y} x2={q.x} y2={q.y} />

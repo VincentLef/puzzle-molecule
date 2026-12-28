@@ -214,3 +214,81 @@ test('a drop near an atom bonds it, without touching', async ({ page, hasTouch }
   await drag(page, hydrogen, stop, hasTouch);
   await expect(page.locator('[data-bond="0-2"]')).toHaveCount(1);
 });
+
+test('undo after moving an atom of a finished form still says what it is', async ({ page }) => {
+  await page.goto('/#find-c4h10');
+  for (const atom of [0, 1, 1, 2, 2, 3]) {
+    await page.locator(`[data-atom="${atom}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByRole('status')).toContainText('Butane!');
+  await page.waitForTimeout(400);
+  const box = (await page.locator('[data-atom="0"] .disc').boundingBox())!;
+  const board = (await page.locator('.board').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(board.x + 30, board.y + 30, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('status')).toContainText('pocket lighters');
+});
+
+test('a drop beside a new atom closes a ring, even past a bonded neighbour', async ({ page }) => {
+  await page.goto('/#find-c3h6');
+  for (const atom of [0, 1, 0, 2]) {
+    await page.locator(`[data-atom="${atom}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+  await page.waitForTimeout(400);
+  const middle = async (atom: number) => {
+    const { x, y, width, height } = (await page.locator(`[data-atom="${atom}"] .disc`).boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2, unit: width / 50 };
+  };
+  const [from, to] = [await middle(1), await middle(2)];
+  const gap = (55 * from.unit) / Math.hypot(from.x - to.x, from.y - to.y);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x + (from.x - to.x) * gap, to.y + (from.y - to.y) * gap, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole('status')).toContainText('Cyclopropane!');
+});
+
+test('a tap on a bond right beside an atom is a tap on the bond', async ({ page }) => {
+  await page.goto('/#find-c4h10');
+  for (const atom of [0, 1]) {
+    await page.locator(`[data-atom="${atom}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+  await page.waitForTimeout(400);
+  const boxes = await Promise.all([0, 1].map((atom) => page.locator(`[data-atom="${atom}"] .disc`).boundingBox()));
+  const [p, q] = boxes.map((box) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })) as [
+    { x: number; y: number },
+    { x: number; y: number },
+  ];
+  // Just outside the circle of the first atom, and well inside its touch area.
+  const near = (30 * boxes[0]!.width) / 50 / Math.hypot(q.x - p.x, q.y - p.y);
+  await page.mouse.click(p.x + (q.x - p.x) * near, p.y + (q.y - p.y) * near);
+  await expect(page.getByRole('button', { name: /^Double bond/ })).toHaveCount(1);
+});
+
+test('a tap on a bond right after a quick drag counts', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only touch browsers drop the click.');
+  await page.goto('/#reactions-ethanol');
+  await expect(page.locator('[data-bond="0-1"]')).toHaveCount(1);
+  await page.waitForTimeout(400);
+  const middle = async (atom: number) => {
+    const { x, y, width, height } = (await page.locator(`[data-atom="${atom}"] .disc`).boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const from = await middle(6);
+  const touch = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+    touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await send('touchStart', [from]);
+  for (let i = 1; i <= 6; i++) await send('touchMove', [{ x: from.x, y: from.y - 12 * i }]);
+  await send('touchEnd', []);
+  await page.waitForTimeout(100);
+  const [p, q] = [await middle(0), await middle(1)];
+  await page.touchscreen.tap((p.x + q.x) / 2, (p.y + q.y) / 2);
+  await expect(page.getByRole('button', { name: /^Single bond, Carbon 1 to Carbon 2/ })).toHaveCount(1);
+});
