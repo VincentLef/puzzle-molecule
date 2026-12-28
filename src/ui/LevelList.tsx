@@ -105,10 +105,38 @@ function ReactionLevels() {
   );
 }
 
-const LISTS = { find: FindLevels, reactions: ReactionLevels };
+function SynthesisLevels() {
+  const made = useGame((game) => game.made);
+  const syntheses = itemsOf('synthesis');
+  const next = syntheses.find(({ id, steps }) => (made[id] ?? 0) < steps.length);
+  return (
+    <section>
+      <ul className="wide">
+        {syntheses.map((synthesis) => {
+          const { id, name, steps } = synthesis;
+          const done = made[id] ?? 0;
+          return (
+            <li key={id}>
+              <a className={synthesis === next ? 'next' : ''} href={linkTo('synthesis', id)}>
+                <strong>{name}</strong>
+                <span><Side codes={steps[0]!.add} /> → {steps.map(({ name: made }) => made).join(' → ')}</span>
+                <small>
+                  {done >= steps.length ? 'Made' : `${done} of ${steps.length} steps done`}
+                  {done >= steps.length && <span className="star" role="img" aria-label="Star"> ★</span>}
+                </small>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const LISTS = { find: FindLevels, reactions: ReactionLevels, synthesis: SynthesisLevels };
 
 export function LevelList({ mode }: { mode: Mode }) {
-  const { found, reacted } = useGame();
+  const game = useGame();
   const { name, about } = MODES.find((item) => item.mode === mode)!;
   const List = LISTS[mode];
   return (
@@ -117,7 +145,7 @@ export function LevelList({ mode }: { mode: Mode }) {
       <a className="back" href="#menu">‹ Menu</a>
       <header>
         <h1 className="chalk">{name}</h1>
-        <p className="count">{progressOf(mode, found, reacted)}</p>
+        <p className="count">{progressOf(mode, game)}</p>
       </header>
       <p className="note">{about}</p>
       <List />

@@ -102,6 +102,13 @@ aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direc
 .note { color: var(--dim); text-align: center; text-wrap: balance; }
 .goal { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .goal li { display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 1.5px solid var(--dim); border-radius: 10px; }
+.goal em { font-style: normal; font-size: 0.85rem; color: var(--dim); }
+
+/* The steps of a synthesis: what is done, what is on the board, what is still to come. */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; color: var(--dim); }
+.steps li + li::before { content: '\2192'; margin-right: 8px; }
+.steps .done { color: var(--chalk); }
+.steps .now { color: var(--accent); }
 
 .map { position: relative; flex: 1; min-height: 360px; }
 .map > svg { position: absolute; width: 100%; height: 100%; }

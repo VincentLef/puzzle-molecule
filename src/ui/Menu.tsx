@@ -38,7 +38,7 @@ function Caffeine() {
 }
 
 export function Menu() {
-  const { found, reacted } = useGame();
+  const game = useGame();
   return (
     <main className="menu">
       <Chalk />
@@ -51,7 +51,7 @@ export function Menu() {
             <a key={mode} href={linkTo(mode)}>
               <strong>{name}</strong>
               <span>{about}</span>
-              <small>{progressOf(mode, found, reacted)}</small>
+              <small>{progressOf(mode, game)}</small>
             </a>
           ))}
         </nav>

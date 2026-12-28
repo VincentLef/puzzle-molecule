@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fillHydrogens, formulaAtoms } from '../chem/molecule.ts';
 import { canonicalCode } from '../chem/canonical.ts';
-import { moleculeOf, together } from '../chem/structure.ts';
+import { moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
+import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
 import { crossings } from './layout.ts';
 import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
@@ -58,6 +59,63 @@ describe('reactions', () => {
       useGame.getState().open('reactions', reaction.id);
       expect(crossings(start, useGame.getState().points)).toBe(0);
     }
+  });
+});
+
+describe('syntheses', () => {
+  it('build their compound step by step, each step balanced and solvable', () => {
+    for (const synthesis of syntheses) {
+      expect(synthesis.steps.at(-1)!.name, synthesis.id).toBe(synthesis.name);
+      synthesis.steps.forEach((step, index) => {
+        const reaction = stepReaction(synthesis, index);
+        const start = reactionStart(reaction);
+        const goal = together(reaction.goal.map(moleculeOf));
+        expect([...start.atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
+        expect(judgeReaction(reaction, start).kind, reaction.id).toBe('other');
+        expect(judgeReaction(reaction, goal).kind, reaction.id).toBe('done');
+        expect(reactionPar(reaction), reaction.id).toBeGreaterThan(0);
+        // What the step keeps is one of the molecules it makes, and is on the next board.
+        for (const code of step.keep ?? []) expect(step.goal, reaction.id).toContain(code);
+        expect(carriedInto(synthesis, index).length > 0, reaction.id).toBe(index > 0);
+        useGame.getState().open('synthesis', synthesis.id);
+        for (let before = 0; before < index; before++) useGame.getState().nextStep();
+        expect(useGame.getState().reaction.id, reaction.id).toBe(reaction.id);
+        expect(crossings(useGame.getState().molecule, useGame.getState().points), reaction.id).toBe(0);
+      });
+    }
+  });
+
+  it('carries the molecules of a finished step into the next one', () => {
+    useGame.setState({ made: {} });
+    const { open, nextStep, tapBond, bond } = useGame.getState();
+    open('synthesis', 'urea');
+    const cut = (a: number, b: number) => {
+      const index = useGame
+        .getState()
+        .molecule.bonds.findIndex((link) => (link.a === a && link.b === b) || (link.a === b && link.b === a));
+      tapBond(index);
+    };
+    // N, N, H, H, H, H, H, H: free the atoms, then make two ammonias.
+    for (let order = 0; order < 3; order++) cut(0, 1);
+    for (const [a, b] of [[2, 3], [4, 5], [6, 7]]) cut(a!, b!);
+    for (const [a, b] of [[0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 7]]) bond(a!, b!);
+    expect(useGame.getState().feedback?.kind).toBe('reacted');
+    expect(useGame.getState().made.urea).toBe(1);
+
+    nextStep();
+    // The two ammonias are back on the board, with the carbon dioxide beside them.
+    const { molecule, step, cuts } = useGame.getState();
+    expect(step).toBe(1);
+    expect(cuts).toBe(0);
+    expect(pieces(molecule).map((piece) => canonicalCode(piece)).sort()).toEqual(['C.O.O|0=1,0=2', 'NH3|', 'NH3|']);
+    // N, H, H, H, N, H, H, H, C, O, O: take a hydrogen off each nitrogen and open one C=O.
+    cut(0, 3);
+    cut(4, 7);
+    cut(8, 10);
+    cut(8, 10);
+    for (const [a, b] of [[8, 0], [8, 4], [10, 3], [10, 7]]) bond(a!, b!);
+    expect(useGame.getState().feedback?.kind).toBe('reacted');
+    expect(useGame.getState().made.urea).toBe(2);
   });
 });
 

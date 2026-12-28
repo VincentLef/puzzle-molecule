@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Molecule } from '../chem/molecule.ts';
 import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
+import { stepReaction, syntheses, type Synthesis } from '../levels/syntheses.ts';
 import { lessons } from '../levels/tutorial.ts';
 import { relax, spread, tidy, type Point, type Size } from './layout.ts';
 import {
@@ -19,12 +20,15 @@ import {
   withoutCuts,
 } from './rules.ts';
 
-export type Mode = 'find' | 'reactions';
+export type Mode = 'find' | 'reactions' | 'synthesis';
+
+/** Modes where a tap cuts a bond and cuts use energy. */
+export const cutting = (mode: Mode): boolean => mode !== 'find';
 
 interface Board {
   molecule: Molecule;
   points: Point[];
-  /** Bonds cut so far. Only reactions count them: each cut uses one energy. */
+  /** Bonds cut so far. Reactions and syntheses count them: each cut uses one energy. */
   cuts: number;
 }
 
@@ -44,11 +48,17 @@ interface GameState extends Board {
   size: Size;
   mode: Mode;
   level: Level;
+  /** The reaction on the board: a reaction of its own, or the current step of a synthesis. */
   reaction: Reaction;
+  synthesis: Synthesis;
+  /** Which step of the synthesis is on the board, from 0. */
+  step: number;
   /** Codes of the forms found so far, by level id. Saved. */
   found: Record<string, string[]>;
   /** Fewest cuts used to finish each reaction, by its id. Saved. */
   reacted: Record<string, number>;
+  /** Steps finished of each synthesis, by its id. Saved. */
+  made: Record<string, number>;
   /** Whether the player has finished the tutorial. Saved. */
   taught: boolean;
   /** The last form completed on this board: where the player is on the map. */
@@ -56,8 +66,10 @@ interface GameState extends Board {
   past: Board[];
   feedback: Feedback | null;
 
-  /** Starts a level, or a reaction, with a fresh board. */
+  /** Starts a level, a reaction, or a synthesis at its first step, with a fresh board. */
   open: (mode: Mode, id: string) => void;
+  /** Puts the next step of the synthesis on the board, keeping what this one made. */
+  nextStep: () => void;
   /** Starts the tutorial from its first board. */
   openTutorial: () => void;
   nextLesson: () => void;
@@ -91,9 +103,10 @@ const reactionBoard = (reaction: Reaction, size: Size): Board => {
 /** What can be started in a mode. */
 export function itemsOf(mode: 'find'): Level[];
 export function itemsOf(mode: 'reactions'): Reaction[];
-export function itemsOf(mode: Mode): (Level | Reaction)[];
-export function itemsOf(mode: Mode): (Level | Reaction)[] {
-  return { find: levels, reactions }[mode];
+export function itemsOf(mode: 'synthesis'): Synthesis[];
+export function itemsOf(mode: Mode): (Level | Reaction | Synthesis)[];
+export function itemsOf(mode: Mode): (Level | Reaction | Synthesis)[] {
+  return { find: levels, reactions, synthesis: syntheses }[mode];
 }
 
 let ticks = 0;
@@ -103,12 +116,16 @@ export const useGame = create<GameState>()(
     (set, get) => {
       /** What a new drawing means in the current mode. */
       const outcome = (molecule: Molecule, cuts: number): Partial<GameState> => {
-        const { mode, level, found, reaction, reacted } = get();
+        const { mode, level, found, reaction, reacted, synthesis, step, made } = get();
         const at = ++ticks;
-        if (mode === 'reactions') {
+        if (cutting(mode)) {
           if (judgeReaction(reaction, molecule).kind !== 'done') {
             const failed = cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
             return { feedback: failed ? { kind: 'failed', at } : null };
+          }
+          if (mode === 'synthesis') {
+            const done = Math.max(step + 1, made[synthesis.id] ?? 0);
+            return { feedback: { kind: 'reacted', at }, made: { ...made, [synthesis.id]: done } };
           }
           const best = Math.min(cuts, reacted[reaction.id] ?? Infinity);
           return { feedback: { kind: 'reacted', at }, reacted: { ...reacted, [reaction.id]: best } };
@@ -144,7 +161,7 @@ export const useGame = create<GameState>()(
 
       const start = (): Board => {
         const { mode, level, reaction, size } = get();
-        return mode === 'reactions' ? reactionBoard(reaction, size) : freshBoard(level, size);
+        return cutting(mode) ? reactionBoard(reaction, size) : freshBoard(level, size);
       };
       /** A finished or failed reaction takes no more moves. */
       const over = () => ['reacted', 'failed'].includes(get().feedback?.kind ?? '');
@@ -157,8 +174,11 @@ export const useGame = create<GameState>()(
         mode: 'find',
         level: first,
         reaction: reactions[0]!,
+        synthesis: syntheses[0]!,
+        step: 0,
         found: {},
         reacted: {},
+        made: {},
         taught: false,
         here: null,
         past: [],
@@ -168,9 +188,18 @@ export const useGame = create<GameState>()(
         open: (mode, id) => {
           if (mode === 'reactions') {
             set({ mode, reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+          } else if (mode === 'synthesis') {
+            const synthesis = syntheses.find((candidate) => candidate.id === id) ?? syntheses[0]!;
+            set({ mode, synthesis, step: 0, reaction: stepReaction(synthesis, 0) });
           } else {
             set({ mode, level: levels.find((candidate) => candidate.id === id) ?? first });
           }
+          reset();
+        },
+        nextStep: () => {
+          const { synthesis, step } = get();
+          if (step + 1 >= synthesis.steps.length) return;
+          set({ step: step + 1, reaction: stepReaction(synthesis, step + 1) });
           reset();
         },
         openTutorial: () => {
@@ -206,8 +235,8 @@ export const useGame = create<GameState>()(
         tapBond: (index) => {
           if (over()) return;
           const { mode, molecule, cuts, reaction } = get();
-          if (mode === 'reactions' && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
-          else if (mode === 'reactions') apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
+          if (cutting(mode) && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
+          else if (cutting(mode)) apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
           else apply(cycleBond(molecule, index));
         },
         drop: (atom, from) => {
@@ -254,7 +283,7 @@ export const useGame = create<GameState>()(
     {
       name: 'puzzle-molecule',
       version: 1,
-      partialize: ({ found, reacted, taught }) => ({ found, reacted, taught }),
+      partialize: ({ found, reacted, made, taught }) => ({ found, reacted, made, taught }),
     },
   ),
 );

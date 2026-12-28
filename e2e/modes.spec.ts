@@ -92,3 +92,34 @@ test('a reaction fails without energy, and starts over', async ({ page }) => {
   await expect(page.locator('[data-bond]')).toHaveCount(2);
   await expect(status(page)).toContainText('Tap a bond to cut it');
 });
+
+test('a synthesis builds a compound step by step', async ({ page }) => {
+  await page.goto('/#synthesis-vinegar');
+  await expect(page.getByRole('heading', { name: 'Make Acetic acid' })).toBeVisible();
+  await expect(page.getByText('Step 1 of 3.')).toBeVisible();
+  // Ethene and water: C, C, H×4, O, H, H.
+  await cut(page, ['0-1', '6-7']);
+  await bond(page, [[1, 6], [0, 7]]);
+  await expect(status(page)).toContainText('Ethanol! Keep it for the next step.');
+
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByText('Step 2 of 3.')).toBeVisible();
+  // Only the ethanol is left: C, C, O, H×6.
+  await expect(page.locator('[data-atom]')).toHaveCount(9);
+  await cut(page, ['0-3', '2-8']);
+  await bond(page, [[0, 2], [3, 8]]);
+  await expect(status(page)).toContainText('Acetaldehyde! Keep it for the next step.');
+
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByText('Step 3 of 3.')).toBeVisible();
+  // The acetaldehyde, with hydrogen peroxide beside it.
+  await expect(page.locator('[data-atom]')).toHaveCount(11);
+  await cut(page, ['0-3', '7-8']);
+  await bond(page, [[0, 7], [8, 3]]);
+  await expect(status(page)).toContainText('Acetic acid is finished!');
+  await expect(status(page)).toContainText('vinegar');
+
+  await page.goto('/#synthesis');
+  await page.reload();
+  await expect(page.getByRole('link', { name: /^Acetic acid/ })).toContainText('Made ★');
+});
