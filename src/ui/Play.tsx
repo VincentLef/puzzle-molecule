@@ -12,6 +12,7 @@ import { Energy } from './Energy.tsx';
 import { CodeFormula, CodeList, Formula } from './Formula.tsx';
 import { MODES } from './modes.ts';
 import { linkTo, replaceWith } from './route.ts';
+import { Steps } from './Steps.tsx';
 import { Thumb } from './Thumb.tsx';
 import { useWide } from './useWide.ts';
 
@@ -87,17 +88,11 @@ function Playing() {
   const { mode, level, molecule, feedback, found, here, reaction, cuts, past, synthesis, step } = game;
   const wide = useWide();
   const map = useRef<HTMLDialogElement>(null);
-  const onBoard = useRef<HTMLLIElement>(null);
   const par = useMemo(() => reactionPar(reaction), [reaction]);
 
   const codes = found[level.id] ?? [];
   const known = level.forms.filter((form) => codes.includes(form.code));
   const done = known.length === level.forms.length;
-
-  // The panel holds every step, so bring the one on the board into view.
-  useEffect(() => {
-    onBoard.current?.scrollIntoView({ block: 'center' });
-  }, [mode, synthesis, step]);
 
   useEffect(() => {
     if (mode !== 'find' || !settled(level, molecule)) return;
@@ -170,32 +165,29 @@ function Playing() {
     }
     if (feedback?.kind === 'failed') next = { label: 'Try again', go: game.clear };
     panel = (
-      <>
-        <ol className="route" aria-label="Steps">
-          <li className="done">
-            <p className="note">Start with <CodeList codes={steps[0]!.add} /></p>
-          </li>
-          {steps.map((item, i) => {
-            const brings = steps[i]!.add;
-            const kept = i === steps.length - 1 ? undefined : item.keep ?? item.goal;
-            return (
-              <li
-                key={item.name}
-                ref={i === step ? onBoard : undefined}
-                className={i === step ? 'now' : i < step ? 'done' : 'later'}
-                aria-current={i === step ? 'step' : undefined}
-              >
-                <p className="note">
-                  Step {i + 1}
-                  {i > 0 && brings.length > 0 && <>, with <CodeList codes={brings} /></>}
-                  {i === step ? '. Turn the board into:' : `. ${item.name}`}
-                </p>
-                {goalList(item.goal, kept)}
-              </li>
-            );
-          })}
-        </ol>
-      </>
+      <Steps at={step + 1}>
+        <li className="done">
+          <p className="note">Start with <CodeList codes={steps[0]!.add} /></p>
+        </li>
+        {steps.map((item, i) => {
+          const brings = steps[i]!.add;
+          const kept = i === steps.length - 1 ? undefined : item.keep ?? item.goal;
+          return (
+            <li
+              key={item.name}
+              className={i === step ? 'now' : i < step ? 'done' : 'later'}
+              aria-current={i === step ? 'step' : undefined}
+            >
+              <p className="note">
+                Step {i + 1}
+                {i > 0 && brings.length > 0 && <>, with <CodeList codes={brings} /></>}
+                {i === step ? '. Turn the board into:' : `. ${item.name}`}
+              </p>
+              {goalList(item.goal, kept)}
+            </li>
+          );
+        })}
+      </Steps>
     );
   } else {
     title = reaction.name;
@@ -224,9 +216,9 @@ function Playing() {
 
       <div className="play">
         <div className="stage">
-          <Board />
-          {/* The energy sits on the board, where the player is looking. */}
+          {/* The energy is in the frame of the board, where the player is looking, but clear of the atoms. */}
           {cutting(mode) && <div className="gauge">{count}</div>}
+          <Board />
         </div>
         {panel && <aside>{panel}</aside>}
       </div>

@@ -98,9 +98,10 @@ section strong { font: 400 2.1rem / 1.1 var(--display); }
 
 /* The board, with the map or the goal beside it, or below it on a narrow screen. */
 .play { flex: 1; min-height: 0; display: flex; gap: 12px; }
-/* The board, with anything that lies on top of it. */
-.stage { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; }
-.gauge { position: absolute; top: 12px; right: 16px; pointer-events: none; }
+/* The frame of the board, with the energy above the atoms. */
+.stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1.5px solid var(--dim); border-radius: 14px; }
+.stage .board { border: 0; }
+.gauge { align-self: flex-end; padding: 8px 12px 0; }
 .gauge .energy svg { width: 22px; height: 36px; }
 aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .note { color: var(--dim); text-align: center; text-wrap: balance; }
@@ -198,8 +199,20 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 @media (max-width: 700px) { .lesson { min-height: 6.3em; } }
 @media (max-width: 899px) {
+  /* The board is where the game is played, so it keeps three quarters of the height. */
   .play { flex-direction: column; }
-  aside { width: 100%; flex: none; max-height: 34dvh; }
+  .stage { flex: 3 1 0; }
+  aside { width: 100%; flex: 1 1 0; min-height: 0; }
+  /* One step at a time, so the panel does not eat the board. */
+  .steps { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; height: 100%; }
+  .steps button { padding: 0; border: 0; font-size: 2rem; }
+  .route { display: flex; align-items: center; gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .route > li { flex: 0 0 100%; scroll-snap-align: center; }
+  .route > li + li::before { content: none; }
+  .route .done .note, .route .later .note { font-size: 1rem; }
+  .route .done .thumb, .route .later .thumb { width: 100px; height: 54px; }
+  .route .done .goal li, .route .later .goal li { padding: 6px 14px; font-size: 1rem; }
+  .route .done .goal em, .route .later .goal em { display: inline; }
   h1 { font-size: 2rem; }
 }
 .collection { list-style: none; padding: 0; }

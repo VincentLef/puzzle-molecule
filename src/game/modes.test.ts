@@ -5,7 +5,7 @@ import { fewestCuts, moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
-import { crossings } from './layout.ts';
+import { arrange, crossings, enclosed, overlaps } from './layout.ts';
 import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
 
@@ -63,6 +63,22 @@ describe('reactions', () => {
 });
 
 describe('syntheses', () => {
+  it('start each step on a clear board, on a computer and on a phone', () => {
+    for (const synthesis of syntheses) {
+      synthesis.steps.forEach((_, index) => {
+        const reaction = stepReaction(synthesis, index);
+        const molecule = reactionStart(reaction);
+        for (const size of [{ width: 800, height: 560 }, { width: 527, height: 560 }, { width: 480, height: 560 }]) {
+          const points = arrange(molecule, size);
+          const where = `${reaction.id} at ${size.width} x ${size.height}`;
+          expect(crossings(molecule, points), `${where}, crossings`).toBe(0);
+          expect(enclosed(molecule, points), `${where}, atoms inside a ring`).toBe(0);
+          expect(overlaps(points), `${where}, atoms over each other`).toBe(0);
+        }
+      });
+    }
+  });
+
   // Matching the atoms of a twenty-atom drawing takes seconds, hence the long wait.
   it('build their compound step by step, each step balanced and solvable', { timeout: 60000 }, () => {
     for (const synthesis of syntheses) {

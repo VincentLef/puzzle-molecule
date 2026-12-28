@@ -59,7 +59,7 @@ export const syntheses: Synthesis[] = [
     id: 'urea',
     name: 'Urea',
     about:
-      'The first compound ever made from lifeless matter, in 1828, which showed that the chemistry of life is ordinary chemistry. Today it is the most used fertiliser in the world, and your body makes it to carry waste nitrogen out in urine.',
+      'A common fertiliser. Your body also makes it, to carry waste nitrogen out in urine. In 1828 a chemist made it without any living thing, a famous first step for chemistry.',
     steps: [
       {
         name: 'Ammonia',
@@ -80,7 +80,7 @@ export const syntheses: Synthesis[] = [
     id: 'vinegar',
     name: 'Vinegar',
     about:
-      'The sour taste and smell of vinegar. Shops sell it as vinegar at about 5 parts in 100 of water, and industry turns it into plastics, paint and aspirin.',
+      'Acetic acid gives vinegar its sour taste and smell. The bottle in your kitchen is about 5 parts of it in 100, and the rest is mostly water.',
     steps: [
       {
         name: 'Ethanol',
@@ -94,7 +94,7 @@ export const syntheses: Synthesis[] = [
         goal: [ACETALDEHYDE, HYDROGEN],
         keep: [ACETALDEHYDE],
         about:
-          'Hot copper pulls two hydrogens off the alcohol. The same thing happens in your liver the morning after a drink.',
+          'Hot copper pulls two hydrogens off the alcohol. After a drink, your liver makes the same molecule in its own way.',
       },
       {
         name: 'Acetic acid',
@@ -109,14 +109,14 @@ export const syntheses: Synthesis[] = [
     id: 'antifreeze',
     name: 'Antifreeze',
     about:
-      'The antifreeze in car radiators, which keeps water liquid well below zero. It is also spun into polyester for bottles and fleece jackets. It tastes sweet but is poisonous, so it is kept away from pets.',
+      'Ethylene glycol keeps the water in a car radiator liquid well below zero. It also goes into polyester. It tastes sweet but is poisonous, so keep it away from pets.',
     steps: [
       {
         name: 'Ethylene oxide',
         add: [ETHENE, PEROXIDE],
         goal: [EPOXIDE, WATER],
         keep: [EPOXIDE],
-        about: 'An oxygen wedges into the double bond, making a three-cornered ring that is eager to open again.',
+        about: 'An oxygen wedges into the double bond, making a tight ring that is eager to open again. Factories use oxygen gas instead of peroxide.',
       },
       {
         name: 'Ethylene glycol',
@@ -130,7 +130,7 @@ export const syntheses: Synthesis[] = [
     id: 'acetone',
     name: 'Acetone',
     about:
-      'The smell of a nail salon: acetone is what takes nail polish off, and it dissolves glue, paint and grease. Your own body makes a little of it, and more when you fast, which is why a strict diet can give someone fruity breath.',
+      'It takes nail polish off, and dissolves glue, paint and grease. Your body makes a little too, and more when you fast.',
     steps: [
       {
         name: 'Isopropanol',
@@ -151,7 +151,7 @@ export const syntheses: Synthesis[] = [
     id: 'aspirin',
     name: 'Aspirin',
     about:
-      'The willow bark remedy of the ancient world, made gentler on the stomach in 1897 and sold ever since. It brings down fever and pain, and a small daily dose thins the blood after a heart attack.',
+      'A remake of an old willow bark remedy, first sold around 1899. It eases pain and fever, and it also makes blood less likely to clot.',
     steps: [
       {
         name: 'Salicylic acid',
@@ -160,7 +160,7 @@ export const syntheses: Synthesis[] = [
         same: [[SALICYLIC_OTHER]],
         cuts: 2,
         about:
-          'Carbon dioxide is pressed onto phenol next to its oxygen. This acid is the part of willow bark that eases pain, and it is harsh on the stomach.',
+          'Carbon dioxide is pressed onto phenol next to its oxygen. This acid is a close relative of what is in willow bark. It eases pain, but it is harsh on the stomach.',
       },
       {
         name: 'Aspirin',
@@ -169,7 +169,7 @@ export const syntheses: Synthesis[] = [
         keep: [ASPIRIN],
         cuts: 2,
         about:
-          'Acetic acid caps the sore spot of the molecule, the loose hydrogen on its ring oxygen, and a water leaves. The cap comes off again in the body, which is why aspirin is kinder to the stomach.',
+          'Acetic acid caps the oxygen on the ring, and a water leaves.',
       },
     ],
   },

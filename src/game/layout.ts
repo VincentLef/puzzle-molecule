@@ -12,6 +12,8 @@ export interface Size {
 const MARGIN = 52;
 const BOND_LENGTH = 92;
 const CLEARANCE = 104;
+/** Closer than this, between centres, two atoms are drawn over each other. */
+const TOUCHING = 52;
 
 /** Loose atoms in rows that fill the board. Heavier atoms take the middle. */
 export function spread({ atoms }: Molecule, { width, height }: Size): Point[] {
@@ -35,22 +37,40 @@ export function spread({ atoms }: Molecule, { width, height }: Size): Point[] {
   return points;
 }
 
+/** Lays out a new board, which also keeps atoms off each other. Slower than tidy. */
+export const arrange = (molecule: Molecule, size: Size): Point[] =>
+  untangle(molecule, spread(molecule, size), size, { attempts: 60, apart: true });
+
 /**
  * Draws the molecule neatly, starting from where the atoms are. If bonds end up
  * crossing, tries other starting places and keeps the drawing with the fewest crossings.
  * The anchor atom stays where it is, unless that would leave a crossing.
  */
-export function tidy(molecule: Molecule, start: Point[], size: Size, anchor?: number): Point[] {
-  let best = relax(molecule, start, size, anchor);
-  let fewest = crossings(molecule, best);
-  const linked = new Set(molecule.bonds.flatMap(({ a, b }) => [a, b]));
+export const tidy = (molecule: Molecule, start: Point[], size: Size, anchor?: number): Point[] =>
+  untangle(molecule, start, size, { attempts: 24, apart: false, anchor });
+
+function untangle(
+  molecule: Molecule,
+  start: Point[],
+  size: Size,
+  { attempts, apart, anchor }: { attempts: number; apart: boolean; anchor?: number },
+): Point[] {
   const rings = ringsOf(molecule);
+  // An atom inside a ring hides the ring's bonds, which is as bad as a crossing.
+  const faults = (points: Point[]) =>
+    10 * (crossings(molecule, points) + enclosed(molecule, points, rings)) + (apart ? overlaps(points) : 0);
+  let best = relax(molecule, start, size, anchor);
+  let fewest = faults(best);
+  const linked = new Set(molecule.bonds.flatMap(({ a, b }) => [a, b]));
   const groups = molecules(molecule).filter((group) => group.some((atom) => linked.has(atom)));
-  for (let attempt = 1; attempt <= 24 && fewest > 0; attempt++) {
+  for (let attempt = 1; attempt <= attempts && fewest > 0; attempt++) {
     // Each molecule restarts around a place of its own, in a different order each time.
     const seed = start.map((p) => p);
     groups.forEach((group, g) => {
-      const centre = { x: (size.width * (g + 0.5)) / groups.length, y: size.height / 2 };
+      // Side by side, then one above the other, then along either diagonal.
+      const along = (g + 0.5) / groups.length;
+      const [x, y] = [[along, 0.5], [0.5, along], [along, along], [along, 1 - along]][attempt % 4]!;
+      const centre = { x: size.width * x!, y: size.height * y! };
       group.forEach((atom, i) => {
         const angle = (i + 1) * attempt * 2.4;
         const radius = 40 + 12 * ((i * attempt) % 7);
@@ -64,17 +84,76 @@ export function tidy(molecule: Molecule, start: Point[], size: Size, anchor?: nu
           const angle = turn + (i * 2 * Math.PI) / ring.length;
           seed[atom] = { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) };
         });
+        outward(molecule, ring, centre, seed);
       }
     });
     for (const p of seed) clamp(p, size);
     const other = relax(molecule, seed, size);
-    const count = crossings(molecule, other);
+    const count = faults(other);
     if (count < fewest) {
       best = other;
       fewest = count;
     }
   }
   return best;
+}
+
+/**
+ * Places whatever hangs off a ring outside it, each atom straight out from the ring's
+ * centre, so that nothing lands on the ring's own bonds.
+ */
+function outward({ atoms, bonds }: Molecule, ring: number[], centre: Point, seed: Point[]): void {
+  const near = atoms.map((): number[] => []);
+  for (const { a, b } of bonds) {
+    near[a]!.push(b);
+    near[b]!.push(a);
+  }
+  const placed = new Set(ring);
+  let shell = ring.map((atom) => ({ atom, from: seed[atom]! }));
+  while (shell.length > 0) {
+    const next: { atom: number; from: Point }[] = [];
+    for (const { atom, from } of shell) {
+      const waiting = near[atom]!.filter((other) => !placed.has(other));
+      const away = Math.atan2(from.y - centre.y, from.x - centre.x);
+      waiting.forEach((other, i) => {
+        placed.add(other);
+        // Several neighbours fan out around the direction away from the ring.
+        const angle = away + (i - (waiting.length - 1) / 2) * 0.9;
+        const at = { x: from.x + BOND_LENGTH * Math.cos(angle), y: from.y + BOND_LENGTH * Math.sin(angle) };
+        seed[other] = at;
+        next.push({ atom: other, from: at });
+      });
+    }
+    shell = next;
+  }
+}
+
+/** How many pairs of atoms are drawn over each other. */
+export function overlaps(points: Point[]): number {
+  let count = 0;
+  points.forEach((p, i) => {
+    for (const q of points.slice(i + 1)) if (Math.hypot(p.x - q.x, p.y - q.y) < TOUCHING) count++;
+  });
+  return count;
+}
+
+/** How many atoms sit inside a ring, where they cover its bonds. */
+export function enclosed({ atoms, bonds }: Molecule, points: Point[], rings = ringsOf({ atoms, bonds })): number {
+  let count = 0;
+  for (const ring of rings) {
+    const corners = ring.map((atom) => points[atom]!);
+    atoms.forEach((_, atom) => {
+      if (ring.includes(atom)) return;
+      const { x, y } = points[atom]!;
+      let within = false;
+      corners.forEach((p, i) => {
+        const q = corners[(i + 1) % corners.length]!;
+        if (p.y > y !== q.y > y && x < p.x + ((y - p.y) * (q.x - p.x)) / (q.y - p.y)) within = !within;
+      });
+      if (within) count++;
+    });
+  }
+  return count;
 }
 
 /** The atoms of each separate molecule on the board, by their place in `atoms`. */

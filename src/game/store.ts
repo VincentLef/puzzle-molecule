@@ -5,7 +5,7 @@ import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
 import { stepReaction, syntheses, type Synthesis } from '../levels/syntheses.ts';
 import { lessons } from '../levels/tutorial.ts';
-import { relax, spread, tidy, type Point, type Size } from './layout.ts';
+import { arrange, relax, spread, tidy, type Point, type Size } from './layout.ts';
 import {
   connect,
   cutBond,
@@ -97,7 +97,7 @@ const freshBoard = (level: Level, size: Size): Board => {
 
 const reactionBoard = (reaction: Reaction, size: Size): Board => {
   const molecule = reactionStart(reaction);
-  return { molecule, points: tidy(molecule, spread(molecule, size), size), cuts: 0 };
+  return { molecule, points: arrange(molecule, size), cuts: 0 };
 };
 
 /** What can be started in a mode. */
@@ -216,8 +216,13 @@ export const useGame = create<GameState>()(
         },
         endTutorial: () => set({ taught: true }),
         resize: (next) => {
-          const { size: now, points, molecule } = get();
+          const { size: now, points, molecule, mode, past } = get();
           if (next.width === now.width && next.height === now.height) return;
+          // Nothing has moved yet, so lay the board out for its real size.
+          if (cutting(mode) && past.length === 0) {
+            set({ size: next, points: arrange(molecule, next) });
+            return;
+          }
           const fit = (list: Point[]) =>
             list.map(({ x, y }) => ({ x: (x * next.width) / now.width, y: (y * next.height) / now.height }));
           set({

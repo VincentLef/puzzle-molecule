@@ -145,3 +145,38 @@ test('a ring is drawn as a ring, and aspirin can be made on it', async ({ page }
   await expect(status(page)).toContainText('Aspirin is finished!');
   await expect(status(page)).toContainText('willow bark');
 });
+
+test('the steps are a carousel on a phone, and a column on a computer', async ({ page, isMobile }) => {
+  await page.goto('/#synthesis-vinegar');
+  const steps = page.getByRole('list', { name: 'Steps' }).locator('> li');
+  const back = page.getByRole('button', { name: 'Previous step' });
+  const on = page.getByRole('button', { name: 'Following step' });
+  if (!isMobile) {
+    await expect(on).toHaveCount(0);
+    for (const step of await steps.all()) await expect(step).toBeInViewport();
+    return;
+  }
+  // It opens on the step in hand, after the starting molecules.
+  await expect(steps.nth(1)).toBeInViewport({ ratio: 0.9 });
+  await expect(steps.nth(2)).not.toBeInViewport();
+  await on.click();
+  await expect(steps.nth(2)).toBeInViewport({ ratio: 0.9 });
+  await on.click();
+  await expect(on).toBeDisabled();
+  for (let i = 2; i >= 0; i--) {
+    await back.click();
+    await expect(steps.nth(i)).toBeInViewport({ ratio: 0.9 });
+  }
+  await expect(back).toBeDisabled();
+
+  // The next step brings its own item into view.
+  await cut(page, ['0-1', '6-7']);
+  await bond(page, [[1, 6], [0, 7]]);
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(steps.nth(2)).toBeInViewport({ ratio: 0.9 });
+
+  // The board keeps more room than everything below it in the play area.
+  const board = (await page.locator('.board').boundingBox())!;
+  const panel = (await page.locator('aside').boundingBox())!;
+  expect(board.height).toBeGreaterThan(2 * panel.height);
+});
