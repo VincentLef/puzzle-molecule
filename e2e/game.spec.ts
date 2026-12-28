@@ -118,6 +118,22 @@ test('explains a found form without resizing the board', async ({ page }) => {
   }
 });
 
+test('a tap on a found name shows its explanation again', async ({ page, hasTouch }) => {
+  await bondAll(page, [[0, 2], [1, 2]], hasTouch);
+  await page.reload();
+  const text = 'Every living thing needs it.';
+  await expect(status(page)).not.toContainText(text);
+  const board = page.getByRole('group', { name: 'Board' });
+  const before = (await board.boundingBox())!;
+  const name = page.getByRole('button', { name: 'Water' });
+  await (hasTouch ? name.tap() : name.click());
+  await expect(status(page)).toContainText(text);
+  await expect(page.locator('[data-bond]')).toHaveCount(0);
+  expect((await board.boundingBox())!.height).toBeCloseTo(before.height, 0);
+  await bondAll(page, [[0, 2]], hasTouch);
+  await expect(status(page)).not.toContainText(text);
+});
+
 test('taps bond atoms, change a bond, and undo', async ({ page }) => {
   await page.getByRole('navigation').getByRole('button').nth(2).click();
   await page.locator('[data-atom="0"] .disc').click();
@@ -165,7 +181,8 @@ test('the held atom stays under the pointer and pulls its molecule along', async
   // Grabbed off centre: the atom must keep that offset instead of jumping to the pointer.
   const grab = { x: middle.x + 6, y: middle.y + 4 };
   const partnerBefore = await centre(page, 2);
-  const end = { x: board.x + board.width * 0.3, y: board.y + board.height * 0.85 };
+  // Near the bottom edge, so the pull is long enough on any board height.
+  const end = { x: board.x + board.width * 0.3, y: board.y + board.height - 58 };
   const now = async (atom: number) => {
     const box = (await page.locator(`[data-atom="${atom}"] .disc`).boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };

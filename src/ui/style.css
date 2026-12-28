@@ -60,8 +60,14 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .about { color: var(--accent); }
 @media (max-width: 700px) { .message { min-height: 5em; } }
 .collection { list-style: none; padding: 0; }
-.collection li { border: 1.5px dashed var(--dim); border-radius: 10px; padding: 4px 14px; color: var(--dim); }
-.collection .known { border-style: solid; color: var(--chalk); }
+.collection button, .collection span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 4px 14px;
+}
+.collection span { border: 1.5px dashed var(--dim); color: var(--dim); }
 
 .board {
   flex: 1;
