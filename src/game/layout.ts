@@ -44,21 +44,30 @@ export function tidy(molecule: Molecule, start: Point[], size: Size, anchor?: nu
   let best = relax(molecule, start, size, anchor);
   let fewest = crossings(molecule, best);
   const linked = new Set(molecule.bonds.flatMap(({ a, b }) => [a, b]));
-  for (let attempt = 1; attempt <= 12 && fewest > 0; attempt++) {
-    // Bonded atoms restart on a circle, in a different order each time. Loose atoms stay put.
-    const other = relax(
-      molecule,
-      start.map((p, i) => {
-        if (!linked.has(i)) return p;
-        const angle = i * attempt * 2.4;
+  const rings = ringsOf(molecule);
+  const groups = molecules(molecule).filter((group) => group.some((atom) => linked.has(atom)));
+  for (let attempt = 1; attempt <= 24 && fewest > 0; attempt++) {
+    // Each molecule restarts around a place of its own, in a different order each time.
+    const seed = start.map((p) => p);
+    groups.forEach((group, g) => {
+      const centre = { x: (size.width * (g + 0.5)) / groups.length, y: size.height / 2 };
+      group.forEach((atom, i) => {
+        const angle = (i + 1) * attempt * 2.4;
         const radius = 40 + 12 * ((i * attempt) % 7);
-        return {
-          x: size.width / 2 + radius * Math.cos(angle),
-          y: size.height / 2 + radius * Math.sin(angle),
-        };
-      }),
-      size,
-    );
+        seed[atom] = { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) };
+      });
+      // A ring is laid out as a ring first: springs alone leave it crumpled.
+      for (const ring of rings.filter((list) => list.every((atom) => group.includes(atom)))) {
+        const radius = BOND_LENGTH / (2 * Math.sin(Math.PI / ring.length));
+        const turn = attempt * 0.7;
+        ring.forEach((atom, i) => {
+          const angle = turn + (i * 2 * Math.PI) / ring.length;
+          seed[atom] = { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) };
+        });
+      }
+    });
+    for (const p of seed) clamp(p, size);
+    const other = relax(molecule, seed, size);
     const count = crossings(molecule, other);
     if (count < fewest) {
       best = other;
@@ -66,6 +75,47 @@ export function tidy(molecule: Molecule, start: Point[], size: Size, anchor?: nu
     }
   }
   return best;
+}
+
+/** The atoms of each separate molecule on the board, by their place in `atoms`. */
+export function molecules({ atoms, bonds }: Molecule): number[][] {
+  const group = atoms.map((_, i) => i);
+  const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i]!)));
+  for (const { a, b } of bonds) group[root(a)] = root(b);
+  const members = new Map<number, number[]>();
+  atoms.forEach((_, i) => {
+    const key = root(i);
+    members.set(key, [...(members.get(key) ?? []), i]);
+  });
+  return [...members.values()];
+}
+
+/** The smallest ring through each bond that lies on one, each ring once, in order around it. */
+export function ringsOf({ atoms, bonds }: Molecule): number[][] {
+  const near = atoms.map((): number[] => []);
+  for (const { a, b } of bonds) {
+    near[a]!.push(b);
+    near[b]!.push(a);
+  }
+  const found = new Map<string, number[]>();
+  for (const { a, b } of bonds) {
+    // The shortest way back from b to a without this bond closes the smallest ring through it.
+    const from = new Map([[b, [b]]]);
+    const queue = [b];
+    for (const atom of queue) {
+      if (atom === a) break;
+      for (const next of near[atom]!) {
+        if (from.has(next) || (atom === b && next === a)) continue;
+        from.set(next, [...from.get(atom)!, next]);
+        queue.push(next);
+      }
+    }
+    const ring = from.get(a);
+    if (!ring || ring.length < 3) continue;
+    const key = [...ring].sort((x, y) => x - y).join();
+    if (!found.has(key)) found.set(key, ring);
+  }
+  return [...found.values()];
 }
 
 /**

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fillHydrogens, formulaAtoms } from '../chem/molecule.ts';
 import { canonicalCode } from '../chem/canonical.ts';
-import { moleculeOf, pieces, together } from '../chem/structure.ts';
+import { fewestCuts, moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
@@ -63,9 +63,11 @@ describe('reactions', () => {
 });
 
 describe('syntheses', () => {
-  it('build their compound step by step, each step balanced and solvable', () => {
+  // Matching the atoms of a twenty-atom drawing takes seconds, hence the long wait.
+  it('build their compound step by step, each step balanced and solvable', { timeout: 60000 }, () => {
     for (const synthesis of syntheses) {
-      expect(synthesis.steps.at(-1)!.name, synthesis.id).toBe(synthesis.name);
+      // The compound is named as people know it; the last step names the molecule.
+      expect(synthesis.steps.at(-1)!.name.length, synthesis.id).toBeGreaterThan(0);
       synthesis.steps.forEach((step, index) => {
         const reaction = stepReaction(synthesis, index);
         const start = reactionStart(reaction);
@@ -73,9 +75,21 @@ describe('syntheses', () => {
         expect([...start.atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
         expect(judgeReaction(reaction, start).kind, reaction.id).toBe('other');
         expect(judgeReaction(reaction, goal).kind, reaction.id).toBe('done');
-        expect(reactionPar(reaction), reaction.id).toBeGreaterThan(0);
+        // A step that gives its own number of cuts is checked against the real one.
+        expect(reactionPar(reaction), reaction.id).toBe(
+          Math.min(
+            ...[step.goal, ...(step.same ?? [])].map((goal) =>
+              fewestCuts(reactionStart(reaction), together(goal.map(moleculeOf))),
+            ),
+          ),
+        );
         // What the step keeps is one of the molecules it makes, and is on the next board.
         for (const code of step.keep ?? []) expect(step.goal, reaction.id).toContain(code);
+        // Another drawing of the same molecules finishes the step too.
+        for (const other of step.same ?? []) {
+          expect(judgeReaction(reaction, together(other.map(moleculeOf))).kind, reaction.id).toBe('done');
+          expect([...together(other.map(moleculeOf)).atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
+        }
         expect(carriedInto(synthesis, index).length > 0, reaction.id).toBe(index > 0);
         useGame.getState().open('synthesis', synthesis.id);
         for (let before = 0; before < index; before++) useGame.getState().nextStep();

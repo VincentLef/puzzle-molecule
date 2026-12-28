@@ -14,6 +14,10 @@ export interface Step {
   goal: string[];
   /** What goes on to the next step. The rest is set aside. Defaults to the whole goal. */
   keep?: string[];
+  /** Other drawings of the same molecules that also finish the step. */
+  same?: string[][];
+  /** The fewest cuts, where working it out on every move would be too slow. */
+  cuts?: number;
   /** Shown when the step is solved: what this reaction is or where it happens. */
   about: string;
 }
@@ -28,6 +32,7 @@ export interface Synthesis {
 }
 
 const WATER = 'OH2|';
+const CARBON_DIOXIDE = 'C.O.O|0=1,0=2';
 const PEROXIDE = 'OH.OH|0-1';
 const HYDROGEN = 'H.H|0-1';
 const ETHENE = 'CH2.CH2|0=1';
@@ -37,6 +42,17 @@ const UREA = 'C.NH2.NH2.O|0-1,0-2,0=3';
 const EPOXIDE = 'CH2.CH2.O|0-1,0-2,1-2';
 const GLYCOL = 'CH2.CH2.OH.OH|0-1,0-2,1-3';
 const ACETIC = 'C.CH3.O.OH|0-1,0=2,0-3';
+const PROPENE = 'CH.CH2.CH3|0=1,0-2';
+const ISOPROPANOL = 'CH.CH3.CH3.OH|0-1,0-2,0-3';
+const ACETONE = 'C.CH3.CH3.O|0-1,0-2,0=3';
+const PHENOL = 'C.CH.CH.CH.CH.CH.OH|0-1,0=2,0-6,1=3,2-4,3-5,4=5';
+/**
+ * Salicylic acid. A ring can be drawn with its double bonds in two places, and both
+ * are the same molecule, so the step that makes it accepts either.
+ */
+const SALICYLIC = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0=2,0-3,1=7,1-8,2-4,2-9,3=5,4=6,5-6';
+const SALICYLIC_OTHER = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0-2,0=3,1=4,1-8,2=7,2-9,3-5,4-6,5=6';
+const ASPIRIN = 'C.C.C.C.CH.CH.CH.CH.CH3.O.O.O.OH|0-1,0=2,0-4,1=10,1-12,2-5,2-9,3-8,3-9,3=11,4=6,5=7,6-7';
 
 export const syntheses: Synthesis[] = [
   {
@@ -62,7 +78,7 @@ export const syntheses: Synthesis[] = [
   },
   {
     id: 'vinegar',
-    name: 'Acetic acid',
+    name: 'Vinegar',
     about:
       'The sour taste and smell of vinegar. Shops sell it as vinegar at about 5 parts in 100 of water, and industry turns it into plastics, paint and aspirin.',
     steps: [
@@ -91,7 +107,7 @@ export const syntheses: Synthesis[] = [
   },
   {
     id: 'antifreeze',
-    name: 'Ethylene glycol',
+    name: 'Antifreeze',
     about:
       'The antifreeze in car radiators, which keeps water liquid well below zero. It is also spun into polyester for bottles and fleece jackets. It tastes sweet but is poisonous, so it is kept away from pets.',
     steps: [
@@ -107,6 +123,53 @@ export const syntheses: Synthesis[] = [
         add: [WATER],
         goal: [GLYCOL],
         about: 'Water opens the strained ring and gives the molecule its two alcohol ends.',
+      },
+    ],
+  },
+  {
+    id: 'acetone',
+    name: 'Acetone',
+    about:
+      'The smell of a nail salon: acetone is what takes nail polish off, and it dissolves glue, paint and grease. Your own body makes a little of it, and more when you fast, which is why a strict diet can give someone fruity breath.',
+    steps: [
+      {
+        name: 'Isopropanol',
+        add: [PROPENE, WATER],
+        goal: [ISOPROPANOL],
+        about: 'Water opens the double bond of propene. The result is the rubbing alcohol of a first aid kit.',
+      },
+      {
+        name: 'Acetone',
+        add: [],
+        goal: [ACETONE, HYDROGEN],
+        keep: [ACETONE],
+        about: 'Hot copper or zinc pulls two hydrogens out, and the alcohol becomes a ketone.',
+      },
+    ],
+  },
+  {
+    id: 'aspirin',
+    name: 'Aspirin',
+    about:
+      'The willow bark remedy of the ancient world, made gentler on the stomach in 1897 and sold ever since. It brings down fever and pain, and a small daily dose thins the blood after a heart attack.',
+    steps: [
+      {
+        name: 'Salicylic acid',
+        add: [PHENOL, CARBON_DIOXIDE],
+        goal: [SALICYLIC],
+        same: [[SALICYLIC_OTHER]],
+        cuts: 2,
+        about:
+          'Carbon dioxide is pressed onto phenol next to its oxygen. This acid is the part of willow bark that eases pain, and it is harsh on the stomach.',
+      },
+      {
+        name: 'Aspirin',
+        add: [ACETIC],
+        goal: [ASPIRIN, WATER],
+        keep: [ASPIRIN],
+        cuts: 2,
+        about:
+          'Acetic acid caps the sore spot of the molecule, the loose hydrogen on its ring oxygen, and a water leaves. The cap comes off again in the body, which is why aspirin is kinder to the stomach.',
       },
     ],
   },
@@ -126,6 +189,8 @@ export function stepReaction(synthesis: Synthesis, index: number): Reaction {
     name: step.name,
     start: [...carriedInto(synthesis, index), ...step.add],
     goal: step.goal,
+    same: step.same,
+    cuts: step.cuts,
     about: step.about,
   };
 }

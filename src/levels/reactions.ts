@@ -10,6 +10,16 @@ export interface Reaction {
   goal: string[];
   /** Shown when it is solved: where this happens or what it is used for. */
   about: string;
+  /**
+   * Other sets of molecules that also finish it. Needed for a ring, where the same
+   * molecule can be drawn with its double bonds in two places.
+   */
+  same?: string[][];
+  /**
+   * The fewest cuts it can be done with. Give it only where working it out would be
+   * slow, which is from about twenty atoms up. `npm test` checks the number.
+   */
+  cuts?: number;
 }
 
 const HYDROGEN = 'H.H|0-1';

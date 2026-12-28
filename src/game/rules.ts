@@ -92,25 +92,37 @@ export function settled(level: Level, molecule: Molecule): { from: string; to: s
 
 export const reactionStart = ({ start }: Reaction): Molecule => together(start.map(moleculeOf));
 export const reactionPar = (reaction: Reaction): number =>
-  fewestCuts(reactionStart(reaction), together(reaction.goal.map(moleculeOf)));
+  reaction.cuts ??
+  Math.min(...goalsOf(reaction).map((goal) => fewestCuts(reactionStart(reaction), together(goal.map(moleculeOf)))));
+
+/**
+ * Above this many atoms, matching two drawings atom by atom takes seconds, so the
+ * board stops asking whether the goal is still within reach.
+ */
+const TOO_MANY_TO_MATCH = 14;
 
 /** Energy a reaction gives on top of the least it can be done with. */
 const SPARE_ENERGY = 2;
 /** Each cut uses one energy. Making bonds is free. */
 export const reactionEnergy = (reaction: Reaction): number => reactionPar(reaction) + SPARE_ENERGY;
 
-/** Whether the goal can still be made from this drawing by only making bonds. */
-export const withoutCuts = ({ goal }: Reaction, molecule: Molecule): boolean =>
-  fewestCuts(molecule, together(goal.map(moleculeOf))) === 0;
+/** Every set of molecules that finishes a reaction: its goal, and any other drawing of it. */
+const goalsOf = ({ goal, same }: Reaction): string[][] => [goal, ...(same ?? [])];
+
+/** Whether a goal can still be made from this drawing by only making bonds. */
+export const withoutCuts = (reaction: Reaction, molecule: Molecule): boolean =>
+  molecule.atoms.length > TOO_MANY_TO_MATCH ||
+  goalsOf(reaction).some((goal) => fewestCuts(molecule, together(goal.map(moleculeOf))) === 0);
 
 export type ReactionVerdict = { kind: 'open'; bondsLeft: number } | { kind: 'other' } | { kind: 'done' };
 
 /** Says whether the molecules on the board are the ones the reaction should make. */
-export function judgeReaction({ goal }: Reaction, molecule: Molecule): ReactionVerdict {
+export function judgeReaction(reaction: Reaction, molecule: Molecule): ReactionVerdict {
   const open = freeValences(molecule).reduce((sum, free) => sum + free, 0);
   if (open > 0) return { kind: 'open', bondsLeft: Math.ceil(open / 2) };
-  const made = pieces(molecule).map(canonicalCode).sort();
-  return { kind: made.join() === [...goal].sort().join() ? 'done' : 'other' };
+  const made = pieces(molecule).map(canonicalCode).sort().join();
+  const done = goalsOf(reaction).some((goal) => made === [...goal].sort().join());
+  return { kind: done ? 'done' : 'other' };
 }
 
 function findBond({ bonds }: Molecule, a: number, b: number): number {

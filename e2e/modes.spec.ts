@@ -95,7 +95,7 @@ test('a reaction fails without energy, and starts over', async ({ page }) => {
 
 test('a synthesis builds a compound step by step', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
-  await expect(page.getByRole('heading', { name: 'Make Acetic acid' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make Vinegar' })).toBeVisible();
   // Every step is in the panel, from the molecules it starts with to the compound.
   const route = page.getByRole('list', { name: 'Steps' });
   await expect(route).toContainText('Start with C2H4 + H2O');
@@ -121,10 +121,27 @@ test('a synthesis builds a compound step by step', async ({ page }) => {
   await expect(page.locator('[data-atom]')).toHaveCount(11);
   await cut(page, ['0-3', '7-8']);
   await bond(page, [[0, 7], [8, 3]]);
-  await expect(status(page)).toContainText('Acetic acid is finished!');
+  await expect(status(page)).toContainText('Vinegar is finished!');
   await expect(status(page)).toContainText('vinegar');
 
   await page.goto('/#synthesis');
   await page.reload();
-  await expect(page.getByRole('link', { name: /^Acetic acid/ })).toContainText('Made ★');
+  await expect(page.getByRole('link', { name: /^Vinegar/ })).toContainText('Made ★');
+});
+
+test('a ring is drawn as a ring, and aspirin can be made on it', async ({ page }) => {
+  await page.goto('/#synthesis-aspirin');
+  // Phenol and carbon dioxide: the ring is C0 to C5, with the oxygen on C0.
+  await expect(page.locator('[data-atom]')).toHaveCount(16);
+  await cut(page, ['1-7', '13-14']);
+  await bond(page, [[1, 13], [7, 14]]);
+  await expect(status(page)).toContainText('Salicylic acid! Keep it for the next step.');
+
+  await page.getByRole('button', { name: 'Next step' }).click();
+  // The salicylic acid, with acetic acid beside it.
+  await expect(page.locator('[data-atom]')).toHaveCount(24);
+  await cut(page, ['9-15', '16-19']);
+  await bond(page, [[9, 16], [15, 19]]);
+  await expect(status(page)).toContainText('Aspirin is finished!');
+  await expect(status(page)).toContainText('willow bark');
 });

@@ -55,6 +55,12 @@ everything the step must make, and `keep` says which of those go on to the next 
 last step's `name` is the name of the compound.
 
 Every code in `goal` must be the canonical code of that molecule, the same form the board
-produces, and each step must keep to about twelve atoms, because the fewest cuts are worked
-out by trying every way to match them. `npm test` checks that a step's atoms balance, that its
-goal is reachable, and that nothing starts the board already solved.
+produces. `npm test` checks that a step's atoms balance, that its goal is reachable, and that
+nothing starts the board already solved.
+
+Two things to know about bigger steps. A ring can be drawn with its double bonds in two
+places, and both are the same molecule, so list the other drawing in `same` or the step will
+refuse a right answer. And the fewest cuts are worked out by trying every way to match the
+atoms of two drawings, which takes seconds from about twenty atoms up: give such a step its
+own `cuts` instead, which the tests check. Above fourteen atoms the board also stops telling
+the player that the goal is out of reach, for the same reason.
