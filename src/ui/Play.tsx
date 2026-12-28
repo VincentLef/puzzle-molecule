@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Molecule } from '../chem/molecule.ts';
 import { parseCode } from '../chem/structure.ts';
-import { cluesFor, type Clue } from '../game/clues.ts';
 import { judge, judgeReaction, reactionPar, settled } from '../game/rules.ts';
 import { useGame, type Feedback, type Mode } from '../game/store.ts';
 import { levels, type Level } from '../levels/index.ts';
@@ -44,13 +43,6 @@ function reactionHint(reaction: Reaction, molecule: Molecule, cuts: number): str
   return 'Tap a bond to cut it. Then drag atoms together to bond them another way.';
 }
 
-function guessReply(level: Level, code: string, clues: Clue[], shown: number): string {
-  const wrong = clues.slice(0, shown).findIndex(({ fits }) => !fits.includes(code));
-  return wrong === -1
-    ? `${nameOf(level, code)} fits, but so do others. Ask for another clue, or try again.`
-    : `${nameOf(level, code)} does not fit clue ${wrong + 1}.`;
-}
-
 function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: number, par: number): string {
   switch (feedback.kind) {
     case 'refused':
@@ -65,14 +57,10 @@ function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: num
       const name = nameOf(level, feedback.code);
       return done ? `${name}! That is every form.` : `${name}! Now change the bonds to find another form.`;
     }
-    case 'solved':
-      return `Yes, I am ${nameOf(level, feedback.code)}!`;
     case 'reacted':
       return cuts === par
         ? `Done with ${plural(cuts, 'cut')}, the fewest possible!`
         : `Done with ${plural(cuts, 'cut')}. It can be done with ${par}.`;
-    case 'guess':
-      return '';
   }
 }
 
@@ -87,13 +75,9 @@ export function Play({ mode, id }: { mode: Mode; id: string }) {
 
 function Playing() {
   const game = useGame();
-  const { mode, level, molecule, feedback, found, here, mystery, reaction, cuts, past } = game;
+  const { mode, level, molecule, feedback, found, here, reaction, cuts, past } = game;
   const wide = useWide();
   const map = useRef<HTMLDialogElement>(null);
-  const clues = useMemo(
-    () => (mode === 'mystery' ? cluesFor(level, mystery.code) : []),
-    [mode, level, mystery.code],
-  );
   const par = useMemo(() => reactionPar(reaction), [reaction]);
 
   const codes = found[level.id] ?? [];
@@ -110,13 +94,11 @@ function Playing() {
     ? mode === 'reactions'
       ? reactionHint(reaction, molecule, cuts)
       : hint(level, molecule)
-    : feedback.kind === 'guess'
-      ? guessReply(level, feedback.code, clues, mystery.shown)
-      : feedbackText(level, feedback, done, cuts, par);
+    : feedbackText(level, feedback, done, cuts, par);
   const about =
     feedback?.kind === 'reacted'
       ? reaction.about
-      : feedback && ['found', 'reread', 'changed', 'solved'].includes(feedback.kind) && 'code' in feedback
+      : feedback && ['found', 'reread', 'changed'].includes(feedback.kind) && 'code' in feedback
         ? level.forms.find((form) => form.code === feedback.code)!.about
         : null;
 
@@ -134,16 +116,6 @@ function Playing() {
     const following = levels[levels.indexOf(level) + 1];
     if (done && following) next = { label: 'Next level', go: () => replaceWith(linkTo(mode, following.id)) };
     if (level.links.length > 0 && wide) panel = mapView(game.revisit);
-  } else if (mode === 'mystery') {
-    title = <>Who am I? <Formula value={level.formula} /></>;
-    const visibleClues = clues.slice(0, mystery.shown);
-    count = `${visibleClues.at(-1)!.fits.length} of ${level.forms.length} fit`;
-    if (mystery.solved) next = { label: 'New mystery', go: game.newMystery };
-    panel = (
-      <ol className="clues" aria-label="Clues">
-        {visibleClues.map((clue) => <li key={clue.text}>{clue.text}</li>)}
-      </ol>
-    );
   } else {
     title = reaction.name;
     count = plural(cuts, 'cut');
@@ -181,7 +153,7 @@ function Playing() {
 
       <div className="play">
         <Board />
-        {panel && <aside className={mode}>{panel}</aside>}
+        {panel && <aside>{panel}</aside>}
       </div>
 
       <p className="message" role="status">
@@ -206,9 +178,6 @@ function Playing() {
         </button>
         {mode === 'find' && level.links.length > 0 && !wide && (
           <button onClick={() => map.current!.showModal()}>Map{away > 0 && ` (${away} new)`}</button>
-        )}
-        {mode === 'mystery' && mystery.shown < clues.length && !mystery.solved && (
-          <button onClick={game.moreClues}>Another clue</button>
         )}
         {next && <button className="primary" onClick={next.go}>{next.label}</button>}
       </footer>

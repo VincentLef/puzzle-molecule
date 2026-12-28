@@ -4,7 +4,6 @@ import { canonicalCode } from '../chem/canonical.ts';
 import { moleculeOf, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
-import { cluesFor } from './clues.ts';
 import { crossings } from './layout.ts';
 import { formOnBoard, judge, judgeReaction, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
@@ -47,20 +46,6 @@ describe('unstable forms', () => {
   });
 });
 
-describe('clues', () => {
-  it('leave exactly the right form, and narrow down each time', () => {
-    for (const item of levels) {
-      for (const form of item.forms) {
-        const clues = cluesFor(item, form.code);
-        expect(clues.at(-1)!.fits, `${item.id} ${form.name}`).toEqual([form.code]);
-        const sizes = clues.slice(0, -1).map(({ fits }) => fits.length);
-        expect(sizes).toEqual([...new Set(sizes)].sort((x, y) => y - x));
-        expect(clues.at(-1)!.text.toLowerCase()).not.toContain(form.name.toLowerCase());
-      }
-    }
-  });
-});
-
 describe('reactions', () => {
   it('start and end with the same atoms, on a board without crossings', () => {
     for (const reaction of reactions) {
@@ -97,19 +82,6 @@ describe('store', () => {
     expect(useGame.getState().here).toBe(code('c2h4o', 'Vinyl alcohol'));
     revisit(code('c2h4o', 'Acetaldehyde'));
     expect(useGame.getState().found.c2h4o).toHaveLength(2);
-  });
-
-  it('keeps mystery guesses out of the collection', () => {
-    const { open, bond } = useGame.getState();
-    open('mystery', 'c3h8o');
-    useGame.setState({ mystery: { code: code('c3h8o', '1-Propanol'), shown: 1, solved: false } });
-    // C, C, C, O
-    bond(0, 1);
-    bond(1, 2);
-    bond(1, 3);
-    expect(useGame.getState().feedback).toMatchObject({ kind: 'guess', code: code('c3h8o', 'Isopropyl alcohol') });
-    expect(useGame.getState().mystery.solved).toBe(false);
-    expect(useGame.getState().found).toEqual({});
   });
 
   it('counts cuts, takes them back on undo, and keeps the best result', () => {
