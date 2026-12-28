@@ -5,7 +5,7 @@ A browser puzzle game. Each level gives a formula. Bond its atoms within their v
 There are two ways to play:
 
 - **Find them all:** a map links forms that are one moved bond apart, and shows where new ones are waiting. Some forms do not last and turn into another one.
-- **Reactions:** cut and bond the molecules on the board until they have become others, with as few cuts as possible.
+- **Reactions:** cut and bond the molecules on the board until they have become others, before the energy runs out. Each cut uses one.
 
 ## Run it
 
@@ -40,4 +40,4 @@ If a form is unstable and turns into another one in real life, give it `becomes`
 
 ## Add a reaction
 
-Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms.
+Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms. The energy is that number plus two (`SPARE_ENERGY` in `src/game/rules.ts`), and doing it with the fewest cuts earns a star.

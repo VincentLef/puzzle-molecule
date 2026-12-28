@@ -5,7 +5,7 @@ import { moleculeOf, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { crossings } from './layout.ts';
-import { formOnBoard, judge, judgeReaction, reactionPar, reactionStart, settled } from './rules.ts';
+import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
 
 const level = (id: string) => levels.find((l) => l.id === id)!;
@@ -97,10 +97,56 @@ describe('store', () => {
     bond(1, 3);
     expect(useGame.getState().feedback?.kind).toBe('reacted');
     expect(useGame.getState().reacted.hcl).toBe(2);
+    // A finished reaction takes no more cuts.
+    tapBond(0);
+    expect(useGame.getState().cuts).toBe(2);
     clear();
     tapBond(0);
     bond(0, 1);
     expect(useGame.getState().cuts).toBe(1);
     expect(useGame.getState().reacted.hcl).toBe(2);
+  });
+
+  it('fails a reaction when the energy is gone and the goal needs another cut', () => {
+    const { open, tapBond, bond, undo } = useGame.getState();
+    open('reactions', 'hcl');
+    expect(reactionEnergy(useGame.getState().reaction)).toBe(4);
+    const cutAndJoin = () => {
+      tapBond(0);
+      const { bonds } = useGame.getState().molecule;
+      // The bond that was cut is the one missing from H-H and Cl-Cl.
+      if (bonds[0]!.a === 2) bond(0, 1);
+      else bond(2, 3);
+    };
+    for (let i = 0; i < 3; i++) cutAndJoin();
+    expect(useGame.getState().feedback).toBeNull();
+    tapBond(0);
+    expect(useGame.getState().feedback?.kind).toBe('failed');
+    bond(0, 1);
+    expect(useGame.getState().molecule.bonds).toHaveLength(1);
+    expect(useGame.getState().reacted.hcl).toBeUndefined();
+    undo();
+    expect(useGame.getState().feedback).toBeNull();
+    expect(useGame.getState().cuts).toBe(3);
+  });
+
+  it('lets a reaction finish on its last energy, but not cut again', () => {
+    const { open, tapBond, bond } = useGame.getState();
+    open('reactions', 'hcl');
+    for (let i = 0; i < 2; i++) {
+      tapBond(0);
+      if (useGame.getState().molecule.bonds[0]!.a === 2) bond(0, 1);
+      else bond(2, 3);
+    }
+    tapBond(0);
+    tapBond(0);
+    expect(useGame.getState().feedback).toBeNull();
+    bond(0, 2);
+    tapBond(0);
+    expect(useGame.getState().feedback?.kind).toBe('tired');
+    expect(useGame.getState().cuts).toBe(4);
+    bond(1, 3);
+    expect(useGame.getState().feedback?.kind).toBe('reacted');
+    expect(useGame.getState().reacted.hcl).toBe(4);
   });
 });

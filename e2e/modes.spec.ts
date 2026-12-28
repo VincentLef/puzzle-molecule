@@ -59,19 +59,36 @@ test('a change to the drawing stops vinyl alcohol from turning', async ({ page }
   await expect(page.getByText('1 of 3 found')).toBeVisible();
 });
 
-test('reactions count cuts and remember what is done', async ({ page }) => {
+test('reactions count energy and remember what is done', async ({ page }) => {
   await page.goto('/#reactions-ethanol');
   // C, C, H×4, then O, H, H.
   await cut(page, ['0-1', '6-7']);
   await expect(status(page)).toContainText('2 bonds to make.');
   await bond(page, [[0, 6], [1, 7]]);
-  await expect(status(page)).toContainText('Done with 2 cuts, the fewest possible!');
+  await expect(status(page)).toContainText('Done with 2 energy, the least possible!');
   await expect(status(page)).toContainText('ethene and hot steam');
   await page.getByRole('button', { name: 'Start again' }).click();
   await cut(page, ['0-2', '0-1', '6-7']);
   await bond(page, [[0, 6], [1, 7], [0, 2]]);
-  await expect(status(page)).toContainText('Done with 3 cuts. It can be done with 2.');
+  await expect(status(page)).toContainText('Done with 3 energy. Do it with 2 to earn a star.');
   await page.goto('/#reactions');
   await page.reload();
-  await expect(page.getByRole('link', { name: /^Ethanol/ })).toContainText('Done with 2 cuts');
+  await expect(page.getByRole('link', { name: /^Ethanol/ })).toContainText('Done with 2 energy ★');
+});
+
+test('a reaction fails without energy, and starts over', async ({ page }) => {
+  await page.goto('/#reactions-hcl');
+  await expect(page.getByRole('img', { name: 'Energy: 4 of 4 left' })).toBeVisible();
+  // H, H, Cl, Cl
+  for (let i = 0; i < 3; i++) {
+    await cut(page, ['0-1']);
+    await bond(page, [[0, 1]]);
+  }
+  await cut(page, ['0-1']);
+  await expect(status(page)).toContainText('Out of energy!');
+  await expect(page.getByRole('img', { name: 'Energy: 0 of 4 left' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('img', { name: 'Energy: 4 of 4 left' })).toBeVisible();
+  await expect(page.locator('[data-bond]')).toHaveCount(2);
+  await expect(status(page)).toContainText('Tap a bond to cut it');
 });

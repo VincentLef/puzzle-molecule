@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Molecule } from '../chem/molecule.ts';
 import { parseCode } from '../chem/structure.ts';
-import { judge, judgeReaction, reactionPar, settled } from '../game/rules.ts';
+import { judge, judgeReaction, reactionEnergy, reactionPar, settled } from '../game/rules.ts';
 import { useGame, type Feedback, type Mode } from '../game/store.ts';
 import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
 import { Board } from './Board.tsx';
 import { DiscoveryMap, mapOf } from './DiscoveryMap.tsx';
+import { Energy } from './Energy.tsx';
 import { CodeFormula, Formula } from './Formula.tsx';
 import { MODES } from './modes.ts';
 import { linkTo, replaceWith } from './route.ts';
@@ -40,7 +41,7 @@ function reactionHint(reaction: Reaction, molecule: Molecule, cuts: number): str
   const verdict = judgeReaction(reaction, molecule);
   if (verdict.kind === 'open') return `${plural(verdict.bondsLeft, 'bond')} to make.`;
   if (verdict.kind === 'other' && cuts > 0) return 'Every bond is made, but these are not the molecules you need.';
-  return 'Tap a bond to cut it. Then drag atoms together to bond them another way.';
+  return 'Tap a bond to cut it, which uses energy. Then drag atoms together to bond them another way.';
 }
 
 function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: number, par: number): string {
@@ -59,8 +60,12 @@ function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: num
     }
     case 'reacted':
       return cuts === par
-        ? `Done with ${plural(cuts, 'cut')}, the fewest possible!`
-        : `Done with ${plural(cuts, 'cut')}. It can be done with ${par}.`;
+        ? `★ Done with ${cuts} energy, the least possible!`
+        : `Done with ${cuts} energy. Do it with ${par} to earn a star.`;
+    case 'tired':
+      return 'No energy left to cut. You can still make bonds.';
+    case 'failed':
+      return 'Out of energy! These atoms cannot become the goal without another cut.';
   }
 }
 
@@ -107,7 +112,7 @@ function Playing() {
   );
 
   let title: ReactNode;
-  let count: string;
+  let count: ReactNode;
   let panel: ReactNode = null;
   let next: { label: string; go: () => void } | null = null;
   if (mode === 'find') {
@@ -118,11 +123,13 @@ function Playing() {
     if (level.links.length > 0 && wide) panel = mapView(game.revisit);
   } else {
     title = reaction.name;
-    count = plural(cuts, 'cut');
+    const energy = reactionEnergy(reaction);
+    count = <Energy left={energy - cuts} of={energy} />;
     const following = reactions[reactions.indexOf(reaction) + 1];
     if (feedback?.kind === 'reacted' && following) {
       next = { label: 'Next reaction', go: () => replaceWith(linkTo(mode, following.id)) };
     }
+    if (feedback?.kind === 'failed') next = { label: 'Try again', go: () => game.open(mode, reaction.id) };
     panel = (
       <>
         <p className="note">Turn everything on the board into:</p>
@@ -148,7 +155,7 @@ function Playing() {
 
       <header>
         <h1>{title}</h1>
-        <p className="count">{count}</p>
+        <div className="count">{count}</div>
       </header>
 
       <div className="play">
@@ -173,9 +180,11 @@ function Playing() {
 
       <footer>
         <button onClick={game.undo} disabled={past.length === 0}>Undo</button>
-        <button onClick={game.clear} disabled={mode === 'reactions' ? past.length === 0 : molecule.bonds.length === 0}>
-          {mode === 'reactions' ? 'Start again' : 'Clear board'}
-        </button>
+        {feedback?.kind !== 'failed' && (
+          <button onClick={game.clear} disabled={mode === 'reactions' ? past.length === 0 : molecule.bonds.length === 0}>
+            {mode === 'reactions' ? 'Start again' : 'Clear board'}
+          </button>
+        )}
         {mode === 'find' && level.links.length > 0 && !wide && (
           <button onClick={() => map.current!.showModal()}>Map{away > 0 && ` (${away} new)`}</button>
         )}
