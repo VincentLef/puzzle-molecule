@@ -1,0 +1,71 @@
+[
+  {
+    "id": "h2o",
+    "formula": {
+      "H": 2,
+      "O": 1
+    },
+    "hydrogens": "manual",
+    "forms": [
+      {
+        "code": "OH2|",
+        "name": "Water"
+      }
+    ]
+  },
+  {
+    "id": "c2h6o",
+    "formula": {
+      "C": 2,
+      "H": 6,
+      "O": 1
+    },
+    "hydrogens": "manual",
+    "forms": [
+      {
+        "code": "CH2.CH3.OH|0-1,0-2",
+        "name": "Ethanol"
+      },
+      {
+        "code": "CH3.CH3.O|0-2,1-2",
+        "name": "Dimethyl ether"
+      }
+    ]
+  },
+  {
+    "id": "c4h10",
+    "formula": {
+      "C": 4,
+      "H": 10
+    },
+    "hydrogens": "auto",
+    "forms": [
+      {
+        "code": "CH.CH3.CH3.CH3|0-1,0-2,0-3",
+        "name": "Isobutane"
+      },
+      {
+        "code": "CH2.CH2.CH3.CH3|0-1,0-2,1-3",
+        "name": "Butane"
+      }
+    ]
+  },
+  {
+    "id": "c3h6",
+    "formula": {
+      "C": 3,
+      "H": 6
+    },
+    "hydrogens": "auto",
+    "forms": [
+      {
+        "code": "CH.CH2.CH3|0=1,0-2",
+        "name": "Propene"
+      },
+      {
+        "code": "CH2.CH2.CH2|0-1,0-2,1-2",
+        "name": "Cyclopropane"
+      }
+    ]
+  }
+]

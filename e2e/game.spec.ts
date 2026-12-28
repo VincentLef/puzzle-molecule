@@ -1,0 +1,126 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
+/** Waits for atoms to stop gliding, then gives the centre of one on screen. */
+async function centre(page: Page, atom: number) {
+  const disc = page.locator(`[data-atom="${atom}"] .disc`);
+  await disc.click({ trial: true });
+  const box = (await disc.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Drags with a real finger on the phone project and with the mouse on desktop. */
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, touch: boolean) {
+  const path = [0.3, 0.7, 1].map((t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }));
+  if (touch) {
+    const client = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [from]);
+    for (const point of path) await send('touchMove', [point]);
+    await send('touchEnd', []);
+    await client.detach();
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (const { x, y } of path) await page.mouse.move(x, y);
+    await page.mouse.up();
+  }
+}
+
+async function bondAll(page: Page, pairs: [number, number][], touch: boolean) {
+  for (const [a, b] of pairs) await drag(page, await centre(page, a), await centre(page, b), touch);
+}
+
+const status = (page: Page) => page.getByRole('status');
+
+test('plays every level to the end and keeps progress', async ({ page, hasTouch }) => {
+  // H2O: atoms are H, H, O.
+  await bondAll(page, [[0, 2], [1, 2]], hasTouch);
+  await expect(status(page)).toContainText('Water! That is every form.');
+  await page.getByRole('button', { name: 'Next level' }).click();
+
+  // C2H6O: atoms are C, C, H×6, O.
+  await bondAll(page, [[0, 1], [1, 8], [8, 2], [0, 3], [0, 4], [0, 5], [1, 6], [1, 7]], hasTouch);
+  await expect(status(page)).toContainText('Ethanol!');
+  await page.getByRole('button', { name: 'Clear board' }).click();
+  // The same molecule built from the other carbon is not a new form.
+  await bondAll(page, [[1, 0], [0, 8], [8, 7], [1, 2], [1, 3], [1, 4], [0, 5], [0, 6]], hasTouch);
+  await expect(status(page)).toContainText('already found Ethanol');
+  await page.getByRole('button', { name: 'Clear board' }).click();
+  await bondAll(page, [[0, 8], [1, 8], [0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 7]], hasTouch);
+  await expect(status(page)).toContainText('Dimethyl ether! That is every form.');
+  await page.getByRole('button', { name: 'Next level' }).click();
+
+  // C4H10: carbons only.
+  await bondAll(page, [[0, 1], [1, 2], [2, 3]], hasTouch);
+  await expect(status(page)).toContainText('Butane!');
+  await page.getByRole('button', { name: 'Clear board' }).click();
+  await bondAll(page, [[0, 1], [0, 2], [0, 3]], hasTouch);
+  await expect(status(page)).toContainText('Isobutane! That is every form.');
+  await page.getByRole('button', { name: 'Next level' }).click();
+
+  // C3H6: a double bond first, then a ring reached by changing the same drawing.
+  await bondAll(page, [[0, 1], [1, 2]], hasTouch);
+  await expect(status(page)).toContainText('room for 8 hydrogens, but you have 6');
+  await bondAll(page, [[0, 1]], hasTouch);
+  await expect(status(page)).toContainText('Propene!');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await bondAll(page, [[0, 2]], hasTouch);
+  await expect(status(page)).toContainText('Cyclopropane! That is every form.');
+
+  await page.reload();
+  for (const score of ['1/1', '2/2', '2/2', '2/2']) {
+    await expect(page.getByRole('navigation')).toContainText(score);
+  }
+  await expect(page.getByText('1 of 1 found')).toBeVisible();
+});
+
+test('refuses a bond over the valence', async ({ page, hasTouch }) => {
+  await bondAll(page, [[0, 1], [0, 2]], hasTouch);
+  await expect(status(page)).toContainText('No open bond left there');
+  await expect(page.locator('[data-bond]')).toHaveCount(1);
+});
+
+test('taps bond atoms, change a bond, and undo', async ({ page }) => {
+  await page.getByRole('navigation').getByRole('button').nth(2).click();
+  await page.locator('[data-atom="0"] .disc').click();
+  await page.locator('[data-atom="1"] .disc').click();
+  const bond = page.locator('[data-bond]');
+  await expect(bond).toHaveAccessibleName(/^Single bond/);
+  // Tapped at its middle, like a finger would.
+  const tap = async () => {
+    const a = await centre(page, 0);
+    const b = await centre(page, 1);
+    await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
+  };
+  await tap();
+  await expect(bond).toHaveAccessibleName(/^Double bond/);
+  await tap();
+  await expect(bond).toHaveAccessibleName(/^Triple bond/);
+  await tap();
+  await expect(bond).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(bond).toHaveAccessibleName(/^Triple bond/);
+});
+
+test('works from the keyboard', async ({ page }) => {
+  for (const atom of [0, 2, 1, 2]) {
+    await page.locator(`[data-atom="${atom}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(status(page)).toContainText('Water!');
+});
+
+test('a drop on empty space moves the atom', async ({ page, hasTouch }) => {
+  const board = (await page.getByRole('group', { name: 'Board' }).boundingBox())!;
+  const before = await centre(page, 0);
+  const corner = { x: board.x + board.width * 0.5, y: board.y + board.height * 0.85 };
+  await drag(page, before, corner, hasTouch);
+  const after = await centre(page, 0);
+  expect(Math.hypot(after.x - corner.x, after.y - corner.y)).toBeLessThan(4);
+  await expect(page.locator('[data-bond]')).toHaveCount(0);
+});
