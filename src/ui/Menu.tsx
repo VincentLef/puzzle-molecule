@@ -38,7 +38,7 @@ function Caffeine() {
 }
 
 export function Menu() {
-  const { found, reacted } = useGame();
+  const { found, reacted, taught } = useGame();
   return (
     <main className="menu">
       <Chalk />
@@ -46,6 +46,7 @@ export function Menu() {
       <div className="choices">
         <h1 className="chalk">Puzzle Molecule</h1>
         <p className="note">Join the atoms. Find every form.</p>
+        <a className={taught ? 'learn' : 'learn first'} href="#tutorial">How to play</a>
         <nav aria-label="Game modes">
           {MODES.map(({ mode, name, about }) => {
             const progress = progressOf(mode, found, reacted);
