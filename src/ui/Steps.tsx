@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useWords } from '../i18n/useWords.ts';
 import { useWide } from './useWide.ts';
 
 /**
@@ -7,6 +8,7 @@ import { useWide } from './useWide.ts';
  * first, and again each time it changes.
  */
 export function Steps({ at, children }: { at: number; children: ReactNode }) {
+  const { t } = useWords();
   const wide = useWide();
   const list = useRef<HTMLOListElement>(null);
   const [shown, setShown] = useState(at);
@@ -30,12 +32,12 @@ export function Steps({ at, children }: { at: number; children: ReactNode }) {
   return (
     <div className="steps">
       {!wide && (
-        <button aria-label="Previous step" disabled={shown === 0} onClick={() => show(shown - 1)}>‹</button>
+        <button aria-label={t.previousStep} disabled={shown === 0} onClick={() => show(shown - 1)}>‹</button>
       )}
       <ol
         ref={list}
         className="route"
-        aria-label="Steps"
+        aria-label={t.steps}
         onScroll={({ currentTarget: ol }) => {
           if (!wide) setShown(Math.round(ol.scrollLeft / ol.clientWidth));
         }}
@@ -43,7 +45,7 @@ export function Steps({ at, children }: { at: number; children: ReactNode }) {
         {children}
       </ol>
       {!wide && (
-        <button aria-label="Following step" disabled={shown >= count - 1} onClick={() => show(shown + 1)}>›</button>
+        <button aria-label={t.followingStep} disabled={shown >= count - 1} onClick={() => show(shown + 1)}>›</button>
       )}
     </div>
   );

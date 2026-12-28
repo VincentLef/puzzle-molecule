@@ -4,13 +4,13 @@ import { openAngles, pull, type Point } from '../game/layout.ts';
 import { connect, judge, settled } from '../game/rules.ts';
 import { useGame } from '../game/store.ts';
 import type { Move } from '../game/tutorial.ts';
+import { useWords } from '../i18n/useWords.ts';
 import type { Colour } from './chalk.ts';
 import { ChalkCircle, ChalkDot, ChalkLetter, ChalkLine } from './ChalkMarks.tsx';
 import { Notes } from './Backdrop.tsx';
 import { Hand } from './Hand.tsx';
 import { useTween } from './useTween.ts';
 
-const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluorine', Cl: 'Chlorine', Br: 'Bromine' };
 const COLOURS: Record<Element, Colour> = {
   H: 'hydrogen', C: 'chalk', N: 'accent', O: 'oxygen', F: 'chalk', Cl: 'chalk', Br: 'chalk',
 };
@@ -52,6 +52,7 @@ interface Drag {
  */
 export function Board({ guide = null }: { guide?: Move | null }) {
   const { molecule, points: target, size, mode, level, feedback, bond, tapBond, drop, resize } = useGame();
+  const { t } = useWords();
   const svg = useRef<SVGSVGElement>(null);
   const [drag, showDrag] = useState<Drag | null>(null);
   // Several pointer events can arrive before React draws, so handlers read the latest drag here.
@@ -163,6 +164,8 @@ export function Board({ guide = null }: { guide?: Move | null }) {
     action();
   };
 
+  const label = (atom: number) => `${t.elements[molecule.atoms[atom]!]} ${atom + 1}`;
+
   const free = freeValences(molecule);
   const complete = mode === 'find' && judge(level, molecule).kind === 'form';
   // An unstable form shakes before it changes.
@@ -177,7 +180,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       className={`board${trembling ? ' trembling' : ''}${failed ? ' failed' : ''}`}
       viewBox={`0 0 ${size.width} ${size.height}`}
       role="group"
-      aria-label="Board"
+      aria-label={t.board}
       onPointerMove={(event) => {
         const held = latest.current;
         if (held?.pointer === event.pointerId) setDrag(follow(held, event));
@@ -197,7 +200,6 @@ export function Board({ guide = null }: { guide?: Move | null }) {
         const ny = (q.x - p.x) / length;
         // Atoms let the board through, so a bond stops at their circles.
         const [start, end] = [RIM / length, 1 - RIM / length];
-        const kind = ['', 'Single', 'Double', 'Triple'][order];
         return (
           <g
             key={`${a}-${b}`}
@@ -205,7 +207,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
             role="button"
             tabIndex={0}
             data-bond={`${a}-${b}`}
-            aria-label={`${kind} bond, ${NAMES[molecule.atoms[a]!]} ${a + 1} to ${NAMES[molecule.atoms[b]!]} ${b + 1}`}
+            aria-label={t.bondLabel(order, label(a), label(b))}
             // Not a click: a phone's browser drops the click of a tap that soon follows a quick drag.
             onPointerDown={(event) => {
               pressed.current = event.button === 0 ? { pointer: event.pointerId, start: locate(event) } : null;
@@ -271,7 +273,7 @@ export function Board({ guide = null }: { guide?: Move | null }) {
               tabIndex={0}
               data-atom={i}
               aria-pressed={picked === i}
-              aria-label={`${NAMES[element]} ${i + 1}, ${free[i]} open`}
+              aria-label={t.atomLabel(label(i), free[i]!)}
               onPointerDown={(event) => {
                 if (latest.current || event.button !== 0) return;
                 svg.current!.setPointerCapture(event.pointerId);

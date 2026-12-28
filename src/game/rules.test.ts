@@ -35,7 +35,7 @@ describe('judge', () => {
   it('recognises both forms of C4H10 and fills the hydrogens in', () => {
     const { forms } = level('c4h10');
     const start = startingMolecule(level('c4h10'));
-    const code = (name: string) => forms.find((form) => form.name === name)!.code;
+    const code = (name: string) => forms.find((form) => form.name.en === name)!.code;
     expect(start.atoms).toEqual(['C', 'C', 'C', 'C']);
     expect(judge(level('c4h10'), join(start, [[2, 0], [0, 3], [3, 1]]))).toEqual({ kind: 'form', code: code('Butane') });
     expect(judge(level('c4h10'), join(start, [[2, 0], [2, 3], [2, 1]]))).toEqual({ kind: 'form', code: code('Isobutane') });

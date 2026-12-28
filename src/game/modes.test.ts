@@ -10,7 +10,7 @@ import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactio
 import { useGame } from './store.ts';
 
 const level = (id: string) => levels.find((l) => l.id === id)!;
-const code = (id: string, name: string) => level(id).forms.find((form) => form.name === name)!.code;
+const code = (id: string, name: string) => level(id).forms.find((form) => form.name.en === name)!.code;
 
 describe('discovery map', () => {
   it('lets the player reach every form from any other', () => {
@@ -82,7 +82,7 @@ describe('syntheses', () => {
   it('build their compound step by step, each step balanced and solvable', () => {
     for (const synthesis of syntheses) {
       // The compound is named as people know it; the last step names the molecule.
-      expect(synthesis.steps.at(-1)!.name.length, synthesis.id).toBeGreaterThan(0);
+      expect(synthesis.steps.at(-1)!.name.en.length, synthesis.id).toBeGreaterThan(0);
       synthesis.steps.forEach((step, index) => {
         const reaction = stepReaction(synthesis, index);
         const start = reactionStart(reaction);
