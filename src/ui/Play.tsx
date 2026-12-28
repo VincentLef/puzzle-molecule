@@ -6,6 +6,7 @@ import { cutting, useGame, type Feedback, type Mode } from '../game/store.ts';
 import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
 import { syntheses } from '../levels/syntheses.ts';
+import { Backdrop } from './Backdrop.tsx';
 import { Board } from './Board.tsx';
 import { DiscoveryMap, mapOf } from './DiscoveryMap.tsx';
 import { Energy } from './Energy.tsx';
@@ -206,6 +207,7 @@ function Playing() {
   const away = mapOf(level, codes, here).next;
   return (
     <main>
+      <Backdrop />
       <a className="back" href={linkTo(mode)}>‹ {MODES.find((item) => item.mode === mode)!.name}</a>
 
       <header>

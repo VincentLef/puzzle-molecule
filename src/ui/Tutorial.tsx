@@ -3,6 +3,7 @@ import { useGame } from '../game/store.ts';
 import { instruction, nextMove } from '../game/tutorial.ts';
 import { levels } from '../levels/index.ts';
 import { lessons } from '../levels/tutorial.ts';
+import { Backdrop } from './Backdrop.tsx';
 import { Board } from './Board.tsx';
 import { Formula } from './Formula.tsx';
 import { linkTo, replaceWith } from './route.ts';
@@ -28,6 +29,7 @@ export function Tutorial() {
 
   return (
     <main>
+      <Backdrop />
       <a className="back" href={linkTo('find')}>‹ Find them all</a>
       <header>
         <h1>Build <Formula value={level.formula} /></h1>

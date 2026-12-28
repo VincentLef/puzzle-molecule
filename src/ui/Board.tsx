@@ -1,17 +1,25 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { freeValences } from '../chem/molecule.ts';
+import { Suspense, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { freeValences, type Element } from '../chem/molecule.ts';
 import { openAngles, pull, type Point } from '../game/layout.ts';
 import { connect, judge, settled } from '../game/rules.ts';
 import { useGame } from '../game/store.ts';
 import type { Move } from '../game/tutorial.ts';
+import type { Colour } from './chalk.ts';
+import { ChalkCircle, ChalkDot, ChalkLetter, ChalkLine } from './ChalkMarks.tsx';
+import { Notes } from './Backdrop.tsx';
 import { Hand } from './Hand.tsx';
 import { useTween } from './useTween.ts';
 
 const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluorine', Cl: 'Chlorine', Br: 'Bromine' };
+const COLOURS: Record<Element, Colour> = {
+  H: 'hydrogen', C: 'chalk', N: 'accent', O: 'oxygen', F: 'chalk', Cl: 'chalk', Br: 'chalk',
+};
 /** The board is never narrower or lower than this, in board units. */
 const MIN_WIDTH = 480;
 const MIN_HEIGHT = 560;
 const RADIUS = 25;
+/** Where a bond meets the circle of an atom, from its centre. */
+const RIM = RADIUS - 1;
 /** Dropping an atom this close to another bonds them, between centres, in board units. */
 const REACH = 100;
 /**
@@ -180,12 +188,15 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       }}
       onPointerCancel={() => setDrag(null)}
     >
+      <Notes {...size} />
       {molecule.bonds.map(({ a, b, order }, i) => {
         const p = points[a]!;
         const q = points[b]!;
         const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
         const nx = -(q.y - p.y) / length;
         const ny = (q.x - p.x) / length;
+        // Atoms let the board through, so a bond stops at their circles.
+        const [start, end] = [RIM / length, 1 - RIM / length];
         const kind = ['', 'Single', 'Double', 'Triple'][order];
         return (
           <g
@@ -213,17 +224,15 @@ export function Board({ guide = null }: { guide?: Move | null }) {
             onKeyDown={onKey(() => tapBond(i))}
           >
             <line className="bond-hit" x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
-            {Array.from({ length: order }, (_, k) => {
+            {start < end && Array.from({ length: order }, (_, k) => {
               const shift = (k - (order - 1) / 2) * 9;
+              const from = { x: p.x + (q.x - p.x) * start + nx * shift, y: p.y + (q.y - p.y) * start + ny * shift };
+              const to = { x: p.x + (q.x - p.x) * end + nx * shift, y: p.y + (q.y - p.y) * end + ny * shift };
               return (
-                <line
-                  key={k}
-                  className="stroke"
-                  x1={p.x + nx * shift}
-                  y1={p.y + ny * shift}
-                  x2={q.x + nx * shift}
-                  y2={q.y + ny * shift}
-                />
+                <g key={k}>
+                  <ChalkLine from={from} to={to} variant={i + k} />
+                  <line className="stroke" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+                </g>
               );
             })}
           </g>
@@ -249,13 +258,15 @@ export function Board({ guide = null }: { guide?: Move | null }) {
             return Math.atan2(other.y - p.y, other.x - p.x);
           });
         const refused = feedback?.kind === 'refused' && feedback.atom === i;
-        const state = picked === i || drag?.atom === i || hover === i ? ' active' : '';
+        const active = picked === i || drag?.atom === i || hover === i;
+        const colour = refused ? 'wrong' : COLOURS[element];
+        const size = element === 'H' ? 27 : 31;
         return (
           <g key={i} transform={`translate(${p.x} ${p.y})`}>
             <g
               // A new key replays the shake each time a bond is refused.
               key={refused ? feedback.at : 0}
-              className={`atom atom-${element}${state}${refused ? ' refused' : ''}`}
+              className={`atom atom-${element}${refused ? ' refused' : ''}`}
               role="button"
               tabIndex={0}
               data-atom={i}
@@ -277,15 +288,25 @@ export function Board({ guide = null }: { guide?: Move | null }) {
                 // Once the skeleton is right, the open bonds become hydrogens.
                 return complete ? (
                   <g key={k} className="filled">
-                    <line className="stroke" x1={x * RADIUS} y1={y * RADIUS} x2={x * 34} y2={y * 34} />
-                    <text x={x * 43} y={y * 43}>H</text>
+                    <ChalkLine
+                      from={{ x: x * RADIUS, y: y * RADIUS }}
+                      to={{ x: x * 36, y: y * 36 }}
+                      colour="hydrogen"
+                      length={12}
+                    />
+                    <Suspense>
+                      <ChalkLetter text="H" size={20} colour="hydrogen" at={{ x: x * 45, y: y * 45 }} />
+                    </Suspense>
                   </g>
                 ) : (
-                  <circle key={k} className="open" cx={x * (RADIUS + 9)} cy={y * (RADIUS + 9)} r={3.5} />
+                  <ChalkDot key={k} at={{ x: x * (RADIUS + 11.5), y: y * (RADIUS + 11.5) }} colour={colour} />
                 );
               })}
               <circle className="disc" r={RADIUS} />
-              <text className="symbol">{element}</text>
+              <ChalkCircle radius={RADIUS} colour={active ? 'accent' : colour} variant={i} bold={active} />
+              <Suspense fallback={<text className="symbol">{element}</text>}>
+                <ChalkLetter text={element} size={size} colour={colour} />
+              </Suspense>
             </g>
           </g>
         );
