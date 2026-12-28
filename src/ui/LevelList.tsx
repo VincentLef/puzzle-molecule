@@ -6,7 +6,7 @@ import { reactions } from '../levels/reactions.ts';
 import { Chalk } from './Chalk.tsx';
 import { CodeFormula, Formula } from './Formula.tsx';
 import { MODES, progressOf } from './modes.ts';
-import { linkTo } from './route.ts';
+import { linkTo, TUTORIAL } from './route.ts';
 
 const GROUPS: { name: string; holds: (forms: number) => boolean }[] = [
   { name: 'One form', holds: (forms) => forms === 1 },
@@ -18,11 +18,13 @@ const spoken = (formula: FormulaValue) =>
   formulaParts(formula).map(([element, count]) => element + (count > 1 ? count : '')).join('');
 
 function FindLevels() {
-  const found = useGame((game) => game.found);
+  const { found, taught } = useGame();
   const levels = itemsOf('find');
   const count = ({ id }: Level) => found[id]?.length ?? 0;
-  const next = levels.find((level) => count(level) < level.forms.length);
-  return GROUPS.map(({ name, holds }) => (
+  // The tutorial comes first, but not for someone who already plays without it.
+  const learning = !taught && !levels.some((level) => count(level) > 0);
+  const next = learning ? null : levels.find((level) => count(level) < level.forms.length);
+  const groups = GROUPS.map(({ name, holds }) => (
     <section key={name}>
       <h2>{name}</h2>
       <ul>
@@ -43,6 +45,22 @@ function FindLevels() {
       </ul>
     </section>
   ));
+  return (
+    <>
+      <section>
+        <h2>Start here</h2>
+        <ul>
+          <li>
+            <a className={learning ? 'next' : ''} href={TUTORIAL} aria-label={`Tutorial, ${taught ? 'done' : 'not done yet'}`}>
+              <strong>Tutorial</strong>
+              <span className="dots"><i className={taught ? 'on' : ''} /></span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      {groups}
+    </>
+  );
 }
 
 function Side({ codes }: { codes: string[] }): ReactNode {
