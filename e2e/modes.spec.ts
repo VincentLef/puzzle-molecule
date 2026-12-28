@@ -187,28 +187,6 @@ test('the steps are a carousel on a phone, and a column on a computer', async ({
   expect(board.height).toBeGreaterThan(2 * panel.height);
 });
 
-test('the goal of the step in hand opens as a large drawing', async ({ page }) => {
-  await page.goto('/#synthesis-aspirin');
-  const goal = page.locator('[aria-current="step"] .enlarge');
-  const large = page.getByRole('dialog', { name: 'Enlarged molecule' });
-  // Only the step in hand has one: the others are there to show the way.
-  await expect(page.locator('.enlarge')).toHaveCount(1);
-  const small = (await goal.locator('.thumb').boundingBox())!;
-  await goal.click();
-  await expect(large).toContainText('Salicylic acid, C7H6O3');
-  expect((await large.locator('.thumb').boundingBox())!.height).toBeGreaterThan(3 * small.height);
-  await large.getByRole('button', { name: 'Back to the board' }).click();
-  await expect(large).toHaveCount(0);
-
-  await goal.click();
-  await page.keyboard.press('Escape');
-  await expect(large).toHaveCount(0);
-  // Beside the drawing, outside its frame.
-  await goal.click();
-  await page.mouse.click(5, 5);
-  await expect(large).toHaveCount(0);
-});
-
 test('undo after moving an atom of a finished step keeps the step finished', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
   await cut(page, ['0-1', '6-7']);

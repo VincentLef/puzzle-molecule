@@ -2,10 +2,17 @@ import { expect, it } from 'vitest';
 import { definitions } from '../levels/definitions.ts';
 import { reactions } from '../levels/reactions.ts';
 import { syntheses } from '../levels/syntheses.ts';
+import { moleculeText } from '../levels/molecules.ts';
 import { lessons } from '../levels/tutorial.ts';
 import { fr } from './fr.ts';
 import { inEvery } from './language.ts';
 import { words } from './words.ts';
+
+/** Every molecule whose formula a reaction or a synthesis shows. */
+const shown = [
+  ...reactions.flatMap(({ start, goal }) => [...start, ...goal]),
+  ...syntheses.flatMap(({ steps }) => steps.flatMap(({ add, goal }) => [...add, ...goal])),
+];
 
 const texts = [
   ...definitions.flatMap(({ forms }) => Object.values(forms)),
@@ -13,6 +20,7 @@ const texts = [
   ...reactions,
   ...syntheses,
   ...syntheses.flatMap(({ steps }) => steps),
+  ...[...new Set(shown)].map(moleculeText),
 ].flatMap(({ name, about }) => [name, about]);
 
 /** Every line of the interface. Lines with blanks are filled in with digits, which pass for numbers and for names. */

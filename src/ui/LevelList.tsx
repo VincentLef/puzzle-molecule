@@ -7,6 +7,7 @@ import { reactions } from '../levels/reactions.ts';
 import { Chalk } from './Chalk.tsx';
 import { CodeList, Formula } from './Formula.tsx';
 import { progressOf } from './modes.ts';
+import { explain } from './explained.ts';
 import { linkTo, TUTORIAL } from './route.ts';
 
 const GROUPS: { name: 'one' | 'few' | 'many'; holds: (forms: number) => boolean }[] = [
@@ -42,6 +43,15 @@ function FindLevels() {
                 {level.forms.map(({ code }, i) => <i key={code} className={i < count(level) ? 'on' : ''} />)}
               </span>
             </a>
+            {/* The formula itself starts the level, so its explanation has a button of its own. */}
+            <button
+              className="info"
+              aria-label={t.explainFormula(spoken(level.formula))}
+              title={t.explain}
+              onClick={() => explain({ level })}
+            >
+              i
+            </button>
           </li>
         ))}
       </ul>
@@ -80,12 +90,13 @@ function ReactionLevels() {
             <li key={reaction.id}>
               <a className={reaction === next ? 'next' : ''} href={linkTo('reactions', reaction.id)}>
                 <strong>{reaction.name[language]}</strong>
-                <span><CodeList codes={reaction.start} /> → <CodeList codes={reaction.goal} /></span>
                 <small>
                   {cuts === undefined ? t.notDone : t.doneWith(cuts)}
                   {cuts === PARS.get(reaction.id) && <span className="star" role="img" aria-label={t.star}> ★</span>}
                 </small>
               </a>
+              {/* Over the link, not in it: a formula is a button. Between them, a press reaches the link. */}
+              <span className="equation"><CodeList codes={reaction.start} /> → <CodeList codes={reaction.goal} /></span>
             </li>
           );
         })}
@@ -109,12 +120,14 @@ function SynthesisLevels() {
             <li key={id}>
               <a className={synthesis === next ? 'next' : ''} href={linkTo('synthesis', id)}>
                 <strong>{name[language]}</strong>
-                <span><CodeList codes={steps[0]!.add} /> → {steps.map((step) => step.name[language]).join(' → ')}</span>
                 <small>
                   {done >= steps.length ? t.made : t.stepsDone(done, steps.length)}
                   {done >= steps.length && <span className="star" role="img" aria-label={t.star}> ★</span>}
                 </small>
               </a>
+              <span className="equation">
+                <CodeList codes={steps[0]!.add} /> → {steps.map((step) => step.name[language]).join(' → ')}
+              </span>
             </li>
           );
         })}
