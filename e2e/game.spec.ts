@@ -41,6 +41,7 @@ test('plays every level to the end and keeps progress', async ({ page, hasTouch 
   // H2O: atoms are H, H, O.
   await bondAll(page, [[0, 2], [1, 2]], hasTouch);
   await expect(status(page)).toContainText('Water! That is every form.');
+  await expect(status(page)).toContainText('Every living thing needs it.');
   await page.getByRole('button', { name: 'Next level' }).click();
 
   // C2H6O: atoms are C, C, H×6, O.
@@ -83,6 +84,26 @@ test('refuses a bond over the valence', async ({ page, hasTouch }) => {
   await bondAll(page, [[0, 1], [0, 2]], hasTouch);
   await expect(status(page)).toContainText('No open bond left there');
   await expect(page.locator('[data-bond]')).toHaveCount(1);
+});
+
+test('explains a found form without resizing the board', async ({ page }) => {
+  const board = page.getByRole('group', { name: 'Board' });
+  for (const [level, bonds, text] of [
+    [2, [[0, 1], [0, 2], [0, 3]], 'cooling gas inside many fridges'],
+    [3, [[0, 1], [1, 2], [0, 2]], 'put patients to sleep'],
+  ] as const) {
+    await page.getByRole('navigation').getByRole('button').nth(level).click();
+    const before = await board.boundingBox();
+    for (const atom of bonds.flat()) {
+      await page.locator(`[data-atom="${atom}"]`).focus();
+      await page.keyboard.press('Enter');
+    }
+    await expect(status(page)).toContainText(text);
+    expect((await board.boundingBox())!.height).toBeCloseTo(before!.height, 0);
+    // The explanation belongs to the discovery, so it goes once the drawing changes.
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(status(page)).not.toContainText(text);
+  }
 });
 
 test('taps bond atoms, change a bond, and undo', async ({ page }) => {

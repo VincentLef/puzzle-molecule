@@ -35,6 +35,7 @@ export function App() {
   const codes = found[level.id] ?? [];
   const names = level.forms.filter((form) => codes.includes(form.code)).map((form) => form.name);
   const done = names.length === level.forms.length;
+  const about = feedback?.kind === 'found' && level.forms.find((form) => form.code === feedback.code)?.about;
   const next = levels[levels.indexOf(level) + 1];
 
   return (
@@ -67,6 +68,7 @@ export function App() {
 
       <p className="message" role="status">
         {message(level, molecule, feedback, done)}
+        {about && <span className="about">{about}</span>}
       </p>
 
       <ul className="collection" aria-label="Forms found">
