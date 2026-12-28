@@ -96,18 +96,19 @@ test('a reaction fails without energy, and starts over', async ({ page }) => {
 test('a synthesis builds a compound step by step', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
   await expect(page.getByRole('heading', { name: 'Make Acetic acid' })).toBeVisible();
-  await expect(page.getByText('Step 1 of 3.')).toBeVisible();
-  // The whole chain, from the molecules it starts with to the compound. The arrows are drawn by CSS.
-  await expect(page.getByRole('list', { name: 'Steps' })).toContainText(
-    'C2H4 + H2OEthanolAcetaldehyde + H2O2Acetic acid',
-  );
+  // Every step is in the panel, from the molecules it starts with to the compound.
+  const route = page.getByRole('list', { name: 'Steps' });
+  await expect(route).toContainText('Start with C2H4 + H2O');
+  await expect(route).toContainText('Step 1. Turn the board into:');
+  await expect(route).toContainText('Step 2. Acetaldehyde');
+  await expect(route).toContainText('Step 3, with H2O2. Acetic acid');
   // Ethene and water: C, C, H×4, O, H, H.
   await cut(page, ['0-1', '6-7']);
   await bond(page, [[1, 6], [0, 7]]);
   await expect(status(page)).toContainText('Ethanol! Keep it for the next step.');
 
   await page.getByRole('button', { name: 'Next step' }).click();
-  await expect(page.getByText('Step 2 of 3.')).toBeVisible();
+  await expect(route).toContainText('Step 2. Turn the board into:');
   // Only the ethanol is left: C, C, O, H×6.
   await expect(page.locator('[data-atom]')).toHaveCount(9);
   await cut(page, ['0-3', '2-8']);
@@ -115,7 +116,7 @@ test('a synthesis builds a compound step by step', async ({ page }) => {
   await expect(status(page)).toContainText('Acetaldehyde! Keep it for the next step.');
 
   await page.getByRole('button', { name: 'Next step' }).click();
-  await expect(page.getByText('Step 3 of 3.')).toBeVisible();
+  await expect(route).toContainText('Step 3, with H2O2. Turn the board into:');
   // The acetaldehyde, with hydrogen peroxide beside it.
   await expect(page.locator('[data-atom]')).toHaveCount(11);
   await cut(page, ['0-3', '7-8']);
