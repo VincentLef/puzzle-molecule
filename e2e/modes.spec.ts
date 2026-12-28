@@ -1,9 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-});
-
 /** Bonds by tapping one atom, then the other. Dragging is covered in game.spec.ts. */
 async function bond(page: Page, pairs: [number, number][]) {
   for (const atom of pairs.flat()) {
@@ -18,12 +14,8 @@ async function cut(page: Page, bonds: string[]) {
   }
 }
 const status = (page: Page) => page.getByRole('status');
-const open = (page: Page, name: string | RegExp) => page.getByRole('navigation').getByRole('button', { name }).click();
-const mode = (page: Page, name: string) =>
-  page.getByRole('group', { name: 'Game mode' }).getByRole('button', { name }).click();
-
 test('the map grows, and a tap on it goes back to a form', async ({ page, isMobile }) => {
-  await open(page, 'C3H8O');
+  await page.goto('/#find-c3h8o');
   const showMap = async () => {
     if (isMobile) await page.getByRole('button', { name: /^Map/ }).click();
   };
@@ -49,7 +41,7 @@ test('the map grows, and a tap on it goes back to a form', async ({ page, isMobi
 });
 
 test('vinyl alcohol turns into acetaldehyde by itself', async ({ page }) => {
-  await open(page, 'C2H4O');
+  await page.goto('/#find-c2h4o');
   // C, C, O
   await bond(page, [[0, 1], [0, 1], [1, 2]]);
   await expect(status(page)).toContainText('Vinyl alcohol!');
@@ -59,7 +51,7 @@ test('vinyl alcohol turns into acetaldehyde by itself', async ({ page }) => {
 });
 
 test('a change to the drawing stops vinyl alcohol from turning', async ({ page }) => {
-  await open(page, 'C2H4O');
+  await page.goto('/#find-c2h4o');
   await bond(page, [[0, 1], [0, 1], [1, 2]]);
   await expect(status(page)).toContainText('Vinyl alcohol!');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -68,8 +60,7 @@ test('a change to the drawing stops vinyl alcohol from turning', async ({ page }
 });
 
 test('a mystery is solved by trying forms and asking for clues', async ({ page }) => {
-  await mode(page, 'Mystery');
-  await open(page, 'C3H8O');
+  await page.goto('/#mystery-c3h8o');
   const clues = page.getByRole('list', { name: 'Clues' }).getByRole('listitem');
   await expect(clues).toHaveCount(1);
   const more = page.getByRole('button', { name: 'Another clue' });
@@ -89,8 +80,7 @@ test('a mystery is solved by trying forms and asking for clues', async ({ page }
 });
 
 test('reactions count cuts and remember what is done', async ({ page }) => {
-  await mode(page, 'Reactions');
-  await open(page, 'Ethanol');
+  await page.goto('/#reactions-ethanol');
   // C, C, H×4, then O, H, H.
   await cut(page, ['0-1', '6-7']);
   await expect(status(page)).toContainText('2 bonds to make.');
@@ -101,7 +91,7 @@ test('reactions count cuts and remember what is done', async ({ page }) => {
   await cut(page, ['0-2', '0-1', '6-7']);
   await bond(page, [[0, 6], [1, 7], [0, 2]]);
   await expect(status(page)).toContainText('Done with 3 cuts. It can be done with 2.');
+  await page.goto('/#reactions');
   await page.reload();
-  await mode(page, 'Reactions');
-  await expect(page.getByRole('navigation')).toContainText('Ethanol ✓');
+  await expect(page.getByRole('link', { name: /^Ethanol/ })).toContainText('Done with 2 cuts');
 });

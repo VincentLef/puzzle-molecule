@@ -57,9 +57,8 @@ interface GameState extends Board {
   past: Board[];
   feedback: Feedback | null;
 
-  setMode: (mode: Mode) => void;
-  openLevel: (id: string) => void;
-  openReaction: (id: string) => void;
+  /** Starts a level, or a reaction, with a fresh board. */
+  open: (mode: Mode, id: string) => void;
   newMystery: () => void;
   moreClues: () => void;
   resize: (size: Size) => void;
@@ -90,6 +89,14 @@ const reactionBoard = (reaction: Reaction, size: Size): Board => {
 
 /** A mystery needs a few forms to choose between. */
 export const mysteryLevels = levels.filter(({ forms }) => forms.length > 2);
+
+/** What can be started in a mode. */
+export function itemsOf(mode: 'find' | 'mystery'): Level[];
+export function itemsOf(mode: 'reactions'): Reaction[];
+export function itemsOf(mode: Mode): (Level | Reaction)[];
+export function itemsOf(mode: Mode): (Level | Reaction)[] {
+  return { find: levels, mystery: mysteryLevels, reactions }[mode];
+}
 
 const pickMystery = ({ forms }: Level, last?: string): Mystery => {
   const others = forms.filter(({ code }) => code !== last);
@@ -167,22 +174,13 @@ export const useGame = create<GameState>()(
         feedback: null,
         ...freshBoard(first, size),
 
-        setMode: (mode) => {
-          const { mode: now, level } = get();
-          if (mode === now) return;
-          if (mode === 'mystery') {
-            const next = mysteryLevels.includes(level) ? level : mysteryLevels[0]!;
-            set({ mode, level: next, mystery: pickMystery(next) });
-          } else set({ mode });
-          reset();
-        },
-        openLevel: (id) => {
-          const level = levels.find((candidate) => candidate.id === id) ?? first;
-          set(get().mode === 'mystery' ? { level, mystery: pickMystery(level) } : { level });
-          reset();
-        },
-        openReaction: (id) => {
-          set({ reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+        open: (mode, id) => {
+          if (mode === 'reactions') {
+            set({ mode, reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+          } else {
+            const level = itemsOf(mode).find((candidate) => candidate.id === id) ?? itemsOf(mode)[0]!;
+            set(mode === 'mystery' ? { mode, level, mystery: pickMystery(level) } : { mode, level });
+          }
           reset();
         },
         newMystery: () => {

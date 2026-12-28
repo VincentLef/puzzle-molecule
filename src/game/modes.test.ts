@@ -70,8 +70,7 @@ describe('reactions', () => {
       expect(judgeReaction(reaction, start).kind).toBe('other');
       expect(judgeReaction(reaction, goal).kind).toBe('done');
       expect(reactionPar(reaction)).toBeGreaterThan(0);
-      useGame.getState().setMode('reactions');
-      useGame.getState().openReaction(reaction.id);
+      useGame.getState().open('reactions', reaction.id);
       expect(crossings(start, useGame.getState().points)).toBe(0);
     }
   });
@@ -80,13 +79,12 @@ describe('reactions', () => {
 describe('store', () => {
   beforeEach(() => {
     useGame.setState({ found: {}, reacted: {} });
-    useGame.getState().setMode('mystery');
-    useGame.getState().setMode('find');
+    useGame.getState().open('find', 'h2o');
   });
 
   it('counts an unstable form and the one it becomes', () => {
-    const { openLevel, revisit, bond, settle, undo } = useGame.getState();
-    openLevel('c2h4o');
+    const { open, revisit, bond, settle, undo } = useGame.getState();
+    open('find', 'c2h4o');
     // C, C, O
     bond(0, 1);
     bond(0, 1);
@@ -102,9 +100,8 @@ describe('store', () => {
   });
 
   it('keeps mystery guesses out of the collection', () => {
-    const { setMode, openLevel, bond } = useGame.getState();
-    setMode('mystery');
-    openLevel('c3h8o');
+    const { open, bond } = useGame.getState();
+    open('mystery', 'c3h8o');
     useGame.setState({ mystery: { code: code('c3h8o', '1-Propanol'), shown: 1, solved: false } });
     // C, C, C, O
     bond(0, 1);
@@ -116,9 +113,8 @@ describe('store', () => {
   });
 
   it('counts cuts, takes them back on undo, and keeps the best result', () => {
-    const { setMode, openReaction, tapBond, bond, undo, clear } = useGame.getState();
-    setMode('reactions');
-    openReaction('hcl');
+    const { open, tapBond, bond, undo, clear } = useGame.getState();
+    open('reactions', 'hcl');
     // H, H, Cl, Cl
     tapBond(0);
     undo();
