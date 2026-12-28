@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Molecule } from '../chem/molecule.ts';
 import { levels, type Level } from '../levels/index.ts';
-import { clamp, spread, tidy, type Point, type Size } from './layout.ts';
+import { relax, spread, tidy, type Point, type Size } from './layout.ts';
 import { connect, cycleBond, judge, startingMolecule } from './rules.ts';
 
 interface Board {
@@ -25,9 +25,11 @@ interface GameState extends Board {
 
   openLevel: (id: string) => void;
   resize: (size: Size) => void;
-  bond: (a: number, b: number) => void;
+  /** Bonds a to b. b stays in place. `from` is where a drag left the atoms. */
+  bond: (a: number, b: number, from?: Point[]) => void;
   tapBond: (index: number) => void;
-  move: (atom: number, to: Point) => void;
+  /** Ends a drag without a bond: the atom stays where it was dropped. */
+  drop: (atom: number, from: Point[]) => void;
   undo: () => void;
   clear: () => void;
 }
@@ -43,7 +45,7 @@ export const useGame = create<GameState>()(
   persist(
     (set, get) => {
       /** Applies a new set of bonds, tidies the drawing and checks for a finished form. */
-      const apply = (molecule: Molecule) => {
+      const apply = (molecule: Molecule, from?: Point[], anchor?: number) => {
         const { level, found, past, points, size, molecule: before } = get();
         const verdict = judge(level, molecule);
         const known = found[level.id] ?? [];
@@ -55,7 +57,7 @@ export const useGame = create<GameState>()(
         }
         set({
           molecule,
-          points: tidy(molecule, points, size),
+          points: tidy(molecule, from ?? points, size, anchor),
           past: [...past, { molecule: before, points }],
           feedback,
         });
@@ -86,19 +88,17 @@ export const useGame = create<GameState>()(
             past: get().past.map((board) => ({ ...board, points: fit(board.points) })),
           });
         },
-        bond: (a, b) => {
+        bond: (a, b, from) => {
           if (a === b) return;
           const next = connect(get().molecule, a, b);
-          if (next) apply(next);
+          if (next) apply(next, from, b);
           else set({ feedback: { kind: 'refused', atom: b, at: ++ticks } });
         },
         tapBond: (index) => apply(cycleBond(get().molecule, index)),
-        move: (atom, to) => {
+        drop: (atom, from) => {
           const { points, size: area, molecule, past } = get();
-          const target = { ...to };
-          clamp(target, area);
           set({
-            points: points.map((p, i) => (i === atom ? target : p)),
+            points: relax(molecule, from, area, atom),
             past: [...past, { molecule, points }],
           });
         },

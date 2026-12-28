@@ -15,7 +15,7 @@ function message(level: Level, molecule: Molecule, feedback: Feedback | null, do
     return done ? `${name}! That is every form.` : `${name}! Now change the bonds to find another form.`;
   }
   const verdict = judge(level, molecule);
-  if (molecule.bonds.length === 0) return 'Drag from one atom to another to bond them.';
+  if (molecule.bonds.length === 0) return 'Drag an atom next to another to bond them.';
   switch (verdict.kind) {
     case 'hydrogens':
       return verdict.room > verdict.needed
