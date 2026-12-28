@@ -38,6 +38,10 @@ Forms are ways of connecting the atoms. Rings and unstable molecules count. Mirr
 
 If a form is unstable and turns into another one in real life, give it `becomes` with the code of that form. It must be one moved bond away.
 
+## Change the tutorial
+
+Its two boards are in `src/levels/tutorial.ts`, and what it says is in `src/game/tutorial.ts`. The pointing hand works out the next move from the board, so it also helps after a wrong bond. It tries every drawing, so keep a board to about four loose atoms.
+
 ## Add a reaction
 
 Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms.

@@ -28,7 +28,7 @@ test('the tutorial teaches the controls and the goal, then starts the first leve
   await expect(learn(page)).toHaveClass(/first/);
   await learn(page).click();
 
-  await expect(status(page)).toContainText('Drag the oxygen (O) next to the carbon (C)');
+  await expect(status(page)).toContainText('Drag an oxygen (O) next to the carbon (C)');
   await expect(page.locator('.hand.drag')).toBeVisible();
   const board = page.getByRole('group', { name: 'Board' });
   const height = (await board.boundingBox())!.height;
@@ -65,7 +65,7 @@ test('the tutorial teaches the controls and the goal, then starts the first leve
   // It can be played again from the start.
   await learn(page).click();
   await expect(page.getByText('0 of 1 found')).toBeVisible();
-  await expect(status(page)).toContainText('Drag the oxygen');
+  await expect(status(page)).toContainText('Drag an oxygen');
 });
 
 test('the tutorial can be skipped', async ({ page }) => {

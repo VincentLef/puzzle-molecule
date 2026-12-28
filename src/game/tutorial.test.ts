@@ -30,7 +30,7 @@ describe('the hand', () => {
     const { found, said } = follow(first, startingMolecule(first));
     expect(found).toHaveLength(1);
     expect(said).toHaveLength(5);
-    expect(said[0]).toMatch(/^Drag the oxygen/);
+    expect(said[0]).toMatch(/^Drag an oxygen/);
     expect(said[2]).toMatch(/double bond/);
   });
   it('leads to both forms, taking the first one apart', () => {

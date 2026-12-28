@@ -71,7 +71,7 @@ export function instruction(
       }
       return moved
         ? 'Bring them closer, and let go when a dashed line joins them.'
-        : 'Drag the oxygen (O) next to the carbon (C), then let go.';
+        : 'Drag an oxygen (O) next to the carbon (C), then let go.';
     }
     if (atoms[move.a] === 'O' && atoms[move.b] === 'O') {
       return 'The carbon needs both oxygens. Tap the line between them until it is gone, or press Undo.';
