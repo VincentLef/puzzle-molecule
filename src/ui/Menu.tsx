@@ -47,16 +47,13 @@ export function Menu() {
         <h1 className="chalk">Puzzle Molecule</h1>
         <p className="note">Join the atoms. Find every form.</p>
         <nav aria-label="Game modes">
-          {MODES.map(({ mode, name, about }) => {
-            const progress = progressOf(mode, found, reacted);
-            return (
-              <a key={mode} href={linkTo(mode)}>
-                <strong>{name}</strong>
-                <span>{about}</span>
-                {progress && <small>{progress}</small>}
-              </a>
-            );
-          })}
+          {MODES.map(({ mode, name, about }) => (
+            <a key={mode} href={linkTo(mode)}>
+              <strong>{name}</strong>
+              <span>{about}</span>
+              <small>{progressOf(mode, found, reacted)}</small>
+            </a>
+          ))}
         </nav>
       </div>
     </main>
