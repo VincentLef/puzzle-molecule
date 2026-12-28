@@ -13,12 +13,12 @@ import { Backdrop } from './Backdrop.tsx';
 import { Board } from './Board.tsx';
 import { DiscoveryMap, mapOf } from './DiscoveryMap.tsx';
 import { Energy } from './Energy.tsx';
-import { CodeFormula, CodeList, Formula } from './Formula.tsx';
+import { CodeFormula, CodeList, LevelFormula } from './Formula.tsx';
+import { explain } from './explained.ts';
 import { linkTo, replaceWith } from './route.ts';
 import { Steps } from './Steps.tsx';
 import { Thumb } from './Thumb.tsx';
 import { useWide } from './useWide.ts';
-import { Zoom } from './Zoom.tsx';
 
 /** Time to read about an unstable form before it changes. Its shake in style.css starts a little earlier. */
 const SETTLE_AFTER = 4000;
@@ -124,25 +124,24 @@ function Playing() {
         ? level.forms.find((form) => form.code === feedback.code)!.about
         : null;
 
-  /** The molecules to make. With `zoom`, the name of the first one, their drawings can be enlarged. */
-  const goalList = (codes: string[], keep?: string[], zoom?: string) => (
+  /** The molecules to make. A press on one opens a large drawing and what it is. */
+  const goalList = (codes: string[], keep?: string[]) => (
     <ul className="goal" aria-label={t.goal}>
       {[...new Set(codes)].map((code) => {
         const times = codes.filter((other) => other === code).length;
-        const drawn = parseCode(code).atoms.length > 1;
-        const item = (
-          <>
-            {drawn && <Thumb code={code} />}
-            <span>
-              {times > 1 && `${times} × `}
-              <CodeFormula code={code} />
-              {keep && !keep.includes(code) && <em> {t.setAside}</em>}
-            </span>
-          </>
-        );
         return (
           <li key={code}>
-            {drawn && zoom ? <Zoom code={code} name={code === codes[0] ? zoom : undefined}>{item}</Zoom> : item}
+            <button className="enlarge" title={t.explain} onClick={() => explain({ code })}>
+              {parseCode(code).atoms.length > 1 && <Thumb code={code} />}
+              <span>
+                {times > 1 && `${times} × `}
+                <CodeFormula code={code} />
+                {keep && !keep.includes(code) && <em> {t.setAside}</em>}
+              </span>
+              <svg className="glass" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M13 8a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 12l5.5 5.5M8 5.8v4.4M5.8 8h4.4" />
+              </svg>
+            </button>
           </li>
         );
       })}
@@ -158,7 +157,7 @@ function Playing() {
   let panel: ReactNode = null;
   let next: { label: string; go: () => void } | null = null;
   if (mode === 'find') {
-    title = <>{t.build} <Formula value={level.formula} /></>;
+    title = <>{t.build} <LevelFormula level={level} /></>;
     count = t.found(known.length, level.forms.length);
     const following = levels[levels.indexOf(level) + 1];
     if (done && following) next = { label: t.nextLevel, go: () => replaceWith(linkTo(mode, following.id)) };
@@ -191,7 +190,7 @@ function Playing() {
                 {i > 0 && brings.length > 0 && <>{t.stepWith}<CodeList codes={brings} /></>}
                 {i === step ? t.stepGoal : `. ${item.name[language]}`}
               </p>
-              {goalList(item.goal, kept, i === step ? item.name[language] : undefined)}
+              {goalList(item.goal, kept)}
             </li>
           );
         })}

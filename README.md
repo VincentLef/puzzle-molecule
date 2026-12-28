@@ -54,6 +54,10 @@ If a form is unstable and turns into another one in real life, give it `becomes`
 
 Its two boards are in `src/levels/tutorial.ts`, what it says is under `lesson` in `src/i18n/en.ts` and `fr.ts`, and when it says it is in `src/game/tutorial.ts`. The pointing hand works out the next move from the board, so it also helps after a wrong bond. It tries every drawing, so keep a board to about four loose atoms.
 
+## Explain a molecule
+
+A press on a formula opens a dialog that says what the molecule is and what it is used for. A form of a "Find them all" level uses its text in `definitions.ts`. Every other molecule that a reaction or a synthesis shows needs one in `src/levels/molecules.ts`, by its structure code, and `npm test` fails if it is missing. Check the facts against a source. The formula of a level only names the forms the player has found.
+
 ## Add a reaction
 
 Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms. The energy is that number plus two (`SPARE_ENERGY` in `src/game/rules.ts`), and doing it with the fewest cuts earns a star.

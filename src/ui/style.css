@@ -94,8 +94,18 @@ section li a {
 section li a:hover { border-color: var(--dim); }
 section li a.next { border-color: var(--accent); }
 section strong { font: 400 2.1rem / 1.1 var(--display); }
-.wide li a { min-height: 0; grid-template-columns: 1.1fr 1.6fr auto; place-content: stretch; justify-items: start; align-items: center; padding: 10px 22px; border-radius: 120px 14px 110px 12px / 12px 110px 14px 120px; border-width: 1.5px; border-color: var(--dim); }
+/* The link fills its row, and the formulas lie over it in the middle column. */
+.wide li { display: grid; grid-template-columns: 1.1fr 1.6fr 11.5em; align-items: center; }
+.wide li a { grid-area: 1 / 1 / 2 / -1; min-height: 0; grid-template-columns: subgrid; justify-items: start; align-items: center; padding: 10px 22px; border-radius: 120px 14px 110px 12px / 12px 110px 14px 120px; border-width: 1.5px; border-color: var(--dim); }
+.wide small { grid-column: 3; justify-self: end; text-align: right; }
+.equation { grid-area: 1 / 2; z-index: 1; pointer-events: none; padding-right: 10px; }
+.equation button { pointer-events: auto; }
 .wide strong { font-size: 1.5rem; }
+section li { position: relative; }
+/* The mark is small, in the corner the round tile leaves free, but the place to press is not. */
+.info { position: absolute; top: -6px; right: -4px; width: 44px; z-index: 0; display: grid; place-items: center; padding: 0; border: 0; color: var(--dim); font-size: 1rem; line-height: 1; }
+.info::before { content: ''; position: absolute; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; background: var(--board); z-index: -1; }
+.info:hover { color: var(--accent); }
 .dots { display: flex; gap: 6px; }
 .dots i { width: 11px; height: 11px; border: 1.5px solid var(--dim); border-radius: 50%; }
 .dots .on { background: var(--accent); border-color: var(--accent); }
@@ -133,12 +143,17 @@ section strong { font: 400 2.1rem / 1.1 var(--display); }
 aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .note { color: var(--dim); text-align: center; text-wrap: balance; }
 .goal { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.goal li { display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 1.5px solid var(--dim); border-radius: 10px; }
+.goal li { display: grid; border: 1.5px solid var(--dim); border-radius: 10px; }
 .goal em { font-style: normal; font-size: 0.85rem; color: var(--dim); }
-/* A goal that opens a large drawing. The button fills the frame of its item. */
-.goal li:has(> .enlarge) { padding: 0; border-color: var(--accent); }
+/* A goal opens a large drawing and its explanation. The button fills the frame of its item. */
+.route .now .goal li { border-color: var(--accent); }
 .enlarge { position: relative; display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 0; border-radius: 10px; cursor: zoom-in; }
 .glass { position: absolute; bottom: 5px; right: 4px; width: 17px; height: 17px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
+
+/* A formula that explains itself when pressed. The padding makes it easier to hit without moving the text. */
+.formula { min-height: 0; margin: -8px -4px; padding: 8px 4px; border: 0; border-radius: 8px; line-height: inherit; }
+.formula > span { padding-bottom: 0.12em; border-bottom: 2px dotted var(--accent); }
+.formula:hover, .enlarge:hover { color: var(--accent); }
 
 /* The whole route of a synthesis: every step, with the one on the board in full size. */
 .route { list-style: none; margin: 0; padding: 0; display: grid; justify-items: center; gap: 2px; }
@@ -150,7 +165,8 @@ aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direc
 .route .later { opacity: 0.6; }
 /* Steps that are not on the board keep their drawings, at half size. */
 .route .done .thumb, .route .later .thumb { width: 50px; height: 27px; }
-.route .done .goal li, .route .later .goal li { padding: 2px 10px; font-size: 0.9rem; }
+.route .done .enlarge, .route .later .enlarge { min-height: 0; padding: 2px 10px; font-size: 0.9rem; }
+.route .done .glass, .route .later .glass { display: none; }
 .route .done .goal em, .route .later .goal em { display: none; }
 
 .map { position: relative; flex: 1; min-height: 360px; }
@@ -188,12 +204,16 @@ aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direc
 
 dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 16px; color: inherit; background: var(--board); }
 dialog[open] { display: flex; flex-direction: column; gap: 10px; }
-.zoom { margin: auto; width: min(100% - 32px, 680px); height: fit-content; padding: 24px; border: 1.5px solid var(--dim); border-radius: 14px; align-items: center; cursor: zoom-out; }
-.zoom::backdrop { background: rgb(0 0 0 / 0.6); }
-.goal .zoom .thumb { width: 100%; height: min(56dvh, 380px); }
-.zoom p { font-size: 1.4rem; }
+.explained { margin: auto; padding: 0; width: min(100% - 32px, 620px); height: fit-content; max-height: calc(100dvh - 32px); border: 1.5px solid var(--dim); border-radius: 14px; }
+.explained::backdrop { background: rgb(0 0 0 / 0.6); }
+.explained > div { display: grid; justify-items: center; gap: 12px; padding: 24px; text-align: center; text-wrap: pretty; }
+.explained > div > .thumb { width: min(100%, 380px); height: auto; max-height: 38dvh; }
+.explained h2 { font: 400 1.8rem / 1.1 var(--display); color: var(--accent); }
+.explained ul { list-style: none; padding: 0; display: grid; gap: 14px; text-align: left; }
+.explained li { display: grid; grid-template-columns: 100px 1fr; gap: 14px; align-items: center; }
+.explained li strong { font: 400 1.3rem / 1.1 var(--display); }
 
-header { display: flex; justify-content: space-between; align-items: baseline; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 h1 { font: 400 2.3rem / 1.1 var(--display); }
 .count { color: var(--dim); white-space: nowrap; }
 .star { color: var(--accent); }
@@ -233,7 +253,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   .levels h1 { font-size: 2.4rem; }
   section { grid-template-columns: 1fr; gap: 8px; padding: 12px 0; }
   section ul { grid-template-columns: 1fr 1fr; }
-  .wide li a { grid-template-columns: 1fr; gap: 2px; padding: 10px 20px; }
+  .wide li { grid-template: auto auto auto / 1fr; }
+  .wide li a { grid-area: 1 / 1 / -1 / 2; grid-template: subgrid / 1fr; gap: 2px; padding: 10px 20px; }
+  .wide small { grid-area: 3 / 1; justify-self: start; text-align: left; margin-top: 4px; }
+  .equation { grid-area: 2 / 1; padding: 0 20px; }
 }
 @media (max-width: 700px) { .lesson { min-height: 6.3em; } }
 @media (max-width: 899px), (max-height: 520px) {
@@ -249,9 +272,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   .route > li + li::before { content: none; }
   .route .done .note, .route .later .note { font-size: 1rem; }
   .route .done .thumb, .route .later .thumb { width: 100px; height: 54px; }
-  .route .done .goal li, .route .later .goal li { padding: 6px 14px; font-size: 1rem; }
+  .route .done .enlarge, .route .later .enlarge { padding: 6px 14px; font-size: 1rem; }
   .route .done .goal em, .route .later .goal em { display: inline; }
-  h1 { font-size: 2rem; }
+  /* The title and the count of a level share a line. */
+  h1 { font-size: min(2rem, 8.3vw); }
 }
 /* A short phone: the way back shares a line with the title, and the goal is smaller, so the board keeps its room. */
 @media (max-width: 899px) and (max-height: 780px) and (orientation: portrait) {
@@ -263,9 +287,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   main:has(.play) > header { grid-area: 1 / 2; align-items: center; gap: 8px; justify-content: flex-end; text-align: right; }
   main:has(.play) h1 { font-size: 1.6rem; }
   .goal .thumb, .route .done .thumb, .route .later .thumb { width: 74px; height: 40px; }
-  .goal li, .route .done .goal li, .route .later .goal li { padding: 2px 12px; }
-  .goal li:has(> .enlarge) { padding: 0; }
-  .enlarge { padding: 2px 12px; }
+  .enlarge, .route .done .enlarge, .route .later .enlarge { min-height: 0; padding: 2px 12px; }
   .glass { top: 2px; right: 2px; bottom: auto; width: 14px; height: 14px; }
   .gauge { padding-top: 4px; }
   .gauge .energy svg { width: 18px; height: 28px; }
@@ -289,9 +311,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   main:has(.play) h1 { font-size: 1.6rem; }
   footer button { padding: 4px 12px; }
   .goal .thumb, .route .done .thumb, .route .later .thumb { width: 74px; height: 40px; }
-  .goal li, .route .done .goal li, .route .later .goal li { padding: 2px 10px; }
-  .goal li:has(> .enlarge) { padding: 0; }
-  .enlarge { padding: 2px 10px; }
+  .enlarge, .route .done .enlarge, .route .later .enlarge { min-height: 0; padding: 2px 10px; }
   .glass { top: 2px; right: 2px; bottom: auto; width: 14px; height: 14px; }
   .gauge { padding-top: 4px; }
   .gauge .energy svg { width: 18px; height: 28px; }

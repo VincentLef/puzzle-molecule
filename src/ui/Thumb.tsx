@@ -1,5 +1,5 @@
 import type { Bond, Element } from '../chem/molecule.ts';
-import { parseCode } from '../chem/structure.ts';
+import { moleculeOf, parseCode } from '../chem/structure.ts';
 import { spread, tidy, type Point } from '../game/layout.ts';
 
 const SIZE = { width: 480, height: 480 };
@@ -14,7 +14,9 @@ const drawings = new Map<string, Drawing>();
 
 /** A small drawing lies on its side, because the frames for it are wider than they are high. */
 function draw(code: string): Drawing {
-  const { atoms, bonds } = parseCode(code);
+  const heavy = parseCode(code);
+  // Water without its hydrogens would be a lone O.
+  const { atoms, bonds } = heavy.atoms.length > 1 ? heavy : moleculeOf(code);
   const placed = tidy({ atoms, bonds }, spread({ atoms, bonds }, SIZE), SIZE);
   let longest = { length: 0, angle: 0 };
   for (const p of placed) {
@@ -36,7 +38,7 @@ function draw(code: string): Drawing {
   };
 }
 
-/** A small, fixed drawing of a structure, without its hydrogens. Its name should stand next to it. */
+/** A small, fixed drawing of a structure, without its hydrogens unless it has a single other atom. Its name should stand next to it. */
 export function Thumb({ code }: { code: string }) {
   let drawing = drawings.get(code);
   if (!drawing) drawings.set(code, (drawing = draw(code)));

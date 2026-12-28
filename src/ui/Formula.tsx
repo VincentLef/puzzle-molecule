@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { formulaParts, type Formula as FormulaValue } from '../chem/molecule.ts';
 import { moleculeOf } from '../chem/structure.ts';
+import { useWords } from '../i18n/useWords.ts';
+import type { Level } from '../levels/index.ts';
+import { explain } from './explained.ts';
 
 export function Formula({ value }: { value: FormulaValue }) {
   return (
@@ -22,15 +25,28 @@ export function CodeFormula({ code }: { code: string }) {
   return <Formula value={value} />;
 }
 
-/** Several molecules side by side, as "2 H2 + O2". */
+/** The formula of a level. A press explains it. */
+export function LevelFormula({ level }: { level: Level }) {
+  const { t } = useWords();
+  return (
+    <button className="formula" title={t.explain} onClick={() => explain({ level })}>
+      <Formula value={level.formula} />
+    </button>
+  );
+}
+
+/** Several molecules side by side, as "2 H2 + O2". A press on one explains it. */
 export function CodeList({ codes }: { codes: string[] }): ReactNode {
+  const { t } = useWords();
   return [...new Set(codes)].map((code, i) => {
     const times = codes.filter((other) => other === code).length;
     return (
       <span key={code}>
         {i > 0 && ' + '}
         {times > 1 && `${times} `}
-        <CodeFormula code={code} />
+        <button className="formula" title={t.explain} onClick={() => explain({ code })}>
+          <CodeFormula code={code} />
+        </button>
       </span>
     );
   });

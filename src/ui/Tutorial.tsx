@@ -6,7 +6,7 @@ import { levels } from '../levels/index.ts';
 import { lessons } from '../levels/tutorial.ts';
 import { Backdrop } from './Backdrop.tsx';
 import { Board } from './Board.tsx';
-import { Formula } from './Formula.tsx';
+import { LevelFormula } from './Formula.tsx';
 import { linkTo, replaceWith } from './route.ts';
 
 const NONE: string[] = [];
@@ -34,7 +34,7 @@ export function Tutorial() {
       <Backdrop />
       <a className="back" href={linkTo('find')}>‹ {t.modes.find.name}</a>
       <header>
-        <h1>{t.build} <Formula value={level.formula} /></h1>
+        <h1>{t.build} <LevelFormula level={level} /></h1>
         <p className="count">{t.found(codes.length, level.forms.length)}</p>
       </header>
       <div className="play">
