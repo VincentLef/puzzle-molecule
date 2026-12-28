@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react';
 import { formulaParts, type Formula as FormulaValue } from '../chem/molecule.ts';
 import { reactionPar } from '../game/rules.ts';
 import { itemsOf, useGame, type Mode } from '../game/store.ts';
 import type { Level } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { Chalk } from './Chalk.tsx';
-import { CodeFormula, Formula } from './Formula.tsx';
+import { CodeList, Formula } from './Formula.tsx';
 import { MODES, progressOf } from './modes.ts';
 import { linkTo, TUTORIAL } from './route.ts';
 
@@ -64,19 +63,6 @@ function FindLevels() {
   );
 }
 
-function Side({ codes }: { codes: string[] }): ReactNode {
-  return [...new Set(codes)].map((code, i) => {
-    const times = codes.filter((other) => other === code).length;
-    return (
-      <span key={code}>
-        {i > 0 && ' + '}
-        {times > 1 && `${times} `}
-        <CodeFormula code={code} />
-      </span>
-    );
-  });
-}
-
 const PARS = new Map(reactions.map((reaction) => [reaction.id, reactionPar(reaction)]));
 
 function ReactionLevels() {
@@ -91,7 +77,7 @@ function ReactionLevels() {
             <li key={reaction.id}>
               <a className={reaction === next ? 'next' : ''} href={linkTo('reactions', reaction.id)}>
                 <strong>{reaction.name}</strong>
-                <span><Side codes={reaction.start} /> → <Side codes={reaction.goal} /></span>
+                <span><CodeList codes={reaction.start} /> → <CodeList codes={reaction.goal} /></span>
                 <small>
                   {cuts === undefined ? 'Not done yet' : `Done with ${cuts} energy`}
                   {cuts === PARS.get(reaction.id) && <span className="star" role="img" aria-label="Star"> ★</span>}
@@ -119,7 +105,7 @@ function SynthesisLevels() {
             <li key={id}>
               <a className={synthesis === next ? 'next' : ''} href={linkTo('synthesis', id)}>
                 <strong>{name}</strong>
-                <span><Side codes={steps[0]!.add} /> → {steps.map(({ name: made }) => made).join(' → ')}</span>
+                <span><CodeList codes={steps[0]!.add} /> → {steps.map(({ name: made }) => made).join(' → ')}</span>
                 <small>
                   {done >= steps.length ? 'Made' : `${done} of ${steps.length} steps done`}
                   {done >= steps.length && <span className="star" role="img" aria-label="Star"> ★</span>}

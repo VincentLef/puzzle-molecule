@@ -97,6 +97,10 @@ test('a synthesis builds a compound step by step', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
   await expect(page.getByRole('heading', { name: 'Make Acetic acid' })).toBeVisible();
   await expect(page.getByText('Step 1 of 3.')).toBeVisible();
+  // The whole chain, from the molecules it starts with to the compound. The arrows are drawn by CSS.
+  await expect(page.getByRole('list', { name: 'Steps' })).toContainText(
+    'C2H4 + H2OEthanolAcetaldehyde + H2O2Acetic acid',
+  );
   // Ethene and water: C, C, H×4, O, H, H.
   await cut(page, ['0-1', '6-7']);
   await bond(page, [[1, 6], [0, 7]]);

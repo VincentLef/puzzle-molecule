@@ -9,7 +9,7 @@ import { syntheses } from '../levels/syntheses.ts';
 import { Board } from './Board.tsx';
 import { DiscoveryMap, mapOf } from './DiscoveryMap.tsx';
 import { Energy } from './Energy.tsx';
-import { CodeFormula, Formula } from './Formula.tsx';
+import { CodeFormula, CodeList, Formula } from './Formula.tsx';
 import { MODES } from './modes.ts';
 import { linkTo, replaceWith } from './route.ts';
 import { Thumb } from './Thumb.tsx';
@@ -166,11 +166,21 @@ function Playing() {
     panel = (
       <>
         <ol className="steps" aria-label="Steps">
-          {steps.map((item, i) => (
-            <li key={item.name} className={i === step ? 'now' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
-              {item.name}
-            </li>
-          ))}
+          <li className="done"><CodeList codes={steps[0]!.add} /></li>
+          {steps.map((item, i) => {
+            // What the next step brings is written here, before the arrow that leads to it.
+            const brings = steps[i + 1]?.add ?? [];
+            return (
+              <li
+                key={item.name}
+                className={i === step ? 'now' : i < step ? 'done' : ''}
+                aria-current={i === step ? 'step' : undefined}
+              >
+                {item.name}
+                {brings.length > 0 && <> + <CodeList codes={brings} /></>}
+              </li>
+            );
+          })}
         </ol>
         <p className="note">Step {step + 1} of {steps.length}. Turn everything on the board into:</p>
         {goalList(reaction.goal, last ? undefined : steps[step]!.keep ?? reaction.goal)}
