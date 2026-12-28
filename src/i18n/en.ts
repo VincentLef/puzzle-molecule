@@ -5,6 +5,8 @@ export const en = {
   title: 'Puzzle Molecule',
   tagline: 'Join the atoms. Find every form.',
   language: 'Language',
+  mute: 'Mute',
+  unmute: 'Unmute',
   modesLabel: 'Game modes',
   modes: {
     find: { name: 'Find them all', about: 'Build every form of a formula.' },

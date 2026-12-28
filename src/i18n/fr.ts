@@ -10,6 +10,8 @@ export const fr: Words = {
   title: 'Puzzle Molécule',
   tagline: 'Reliez les atomes. Trouvez toutes les formes.',
   language: 'Langue',
+  mute: 'Couper le son',
+  unmute: 'Remettre le son',
   modesLabel: 'Modes de jeu',
   modes: {
     find: { name: 'Trouvez tout', about: 'Construisez toutes les formes d’une formule.' },

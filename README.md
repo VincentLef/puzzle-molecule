@@ -34,6 +34,7 @@ Each merge to `main` runs the tests, builds the game and publishes it at https:/
 - `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions and `syntheses.ts` the multi-step syntheses.
 - `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`) and state (`store.ts`).
 - `src/i18n`: the languages. `en.ts` and `fr.ts` hold the words of the interface, and `useWords.ts` the language in use, which follows the browser until the player picks one in the menu.
+- `src/music`: the background music, an original piece made for the game, and what plays it. It loops without a gap, starts at the first tap and stops while the game is out of view.
 - `src/ui`: React screens (`Menu`, `LevelList`, `Play`; `route.ts` keeps the current one in the address) and the SVG board. Colours are in `style.css`. The chalk atoms and bonds of the board are drawn once on a canvas in `chalk.ts` and shown as images, so they stay smooth to drag. The faint notes and eraser marks behind them are in `Backdrop.tsx`.
 
 ## Translate
