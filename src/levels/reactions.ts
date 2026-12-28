@@ -22,8 +22,20 @@ export interface Reaction {
 const HYDROGEN = 'H.H|0-1';
 const OXYGEN = 'O.O|0=1';
 const WATER = 'OH2|';
+const ETHENE = 'CH2.CH2|0=1';
+const CARBON_DIOXIDE = 'C.O.O|0=1,0=2';
 
 export const reactions: Reaction[] = [
+  {
+    id: 'water',
+    name: { en: 'Water', fr: 'Eau' },
+    start: [HYDROGEN, HYDROGEN, OXYGEN],
+    goal: [WATER, WATER],
+    about: {
+      en: 'Hydrogen burning in air makes nothing but water. A hydrogen car does this, and its exhaust is steam.',
+      fr: 'L’hydrogène qui brûle dans l’air ne donne que de l’eau. Une voiture à hydrogène fait cela : son échappement rejette de la vapeur.',
+    },
+  },
   {
     id: 'hcl',
     name: { en: 'Hydrogen chloride', fr: 'Chlorure d’hydrogène' },
@@ -37,7 +49,7 @@ export const reactions: Reaction[] = [
   {
     id: 'ethanol',
     name: { en: 'Ethanol', fr: 'Éthanol' },
-    start: ['CH2.CH2|0=1', WATER],
+    start: [ETHENE, WATER],
     goal: ['CH2.CH3.OH|0-1,0-2'],
     about: {
       en: 'Factories make some alcohol this way, from ethene and hot steam. Most of it is brewed by yeast.',
@@ -55,6 +67,26 @@ export const reactions: Reaction[] = [
     },
   },
   {
+    id: 'ethane',
+    name: { en: 'Ethane', fr: 'Éthane' },
+    start: [ETHENE, HYDROGEN],
+    goal: ['CH3.CH3|0-1'],
+    about: {
+      en: 'Hydrogen opens the double bond. The same move, on the fats of a vegetable oil, is how margarine is hardened.',
+      fr: 'L’hydrogène ouvre la double liaison. Le même geste, sur les graisses d’une huile végétale, durcit la margarine.',
+    },
+  },
+  {
+    id: 'carbonic',
+    name: { en: 'Fizzy water', fr: 'Eau gazeuse' },
+    start: [CARBON_DIOXIDE, WATER],
+    goal: ['C.O.OH.OH|0=1,0-2,0-3'],
+    about: {
+      en: 'In a fizzy drink a little of the gas joins the water as carbonic acid, which is what makes it taste tangy.',
+      fr: 'Dans une boisson gazeuse, un peu de gaz se lie à l’eau en acide carbonique : c’est lui qui donne ce goût piquant.',
+    },
+  },
+  {
     id: 'ammonia',
     name: { en: 'Ammonia', fr: 'Ammoniac' },
     start: ['N.N|0#1', HYDROGEN, HYDROGEN, HYDROGEN],
@@ -68,7 +100,7 @@ export const reactions: Reaction[] = [
     id: 'methane',
     name: { en: 'Burning gas', fr: 'Gaz qui brûle' },
     start: ['CH4|', OXYGEN, OXYGEN],
-    goal: ['C.O.O|0=1,0=2', WATER, WATER],
+    goal: [CARBON_DIOXIDE, WATER, WATER],
     about: {
       en: 'This is the flame of a gas cooker: methane and oxygen become carbon dioxide and water.',
       fr: 'C’est la flamme d’une gazinière : méthane et oxygène deviennent dioxyde de carbone et eau.',

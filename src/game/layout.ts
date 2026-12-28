@@ -39,7 +39,7 @@ export function spread({ atoms }: Molecule, { width, height }: Size): Point[] {
 
 /** Lays out a new board, which also keeps atoms off each other. Slower than tidy. */
 export const arrange = (molecule: Molecule, size: Size): Point[] =>
-  untangle(molecule, spread(molecule, size), size, { attempts: 60, apart: true });
+  untangle(molecule, spread(molecule, size), size, { attempts: 150, apart: true });
 
 /**
  * Draws the molecule neatly, starting from where the atoms are. If bonds end up

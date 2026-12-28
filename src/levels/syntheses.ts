@@ -51,6 +51,12 @@ const PHENOL = 'C.CH.CH.CH.CH.CH.OH|0-1,0=2,0-6,1=3,2-4,3-5,4=5';
  */
 const SALICYLIC = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0=2,0-3,1=7,1-8,2-4,2-9,3=5,4=6,5-6';
 const SALICYLIC_OTHER = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0-2,0=3,1=4,1-8,2=7,2-9,3-5,4-6,5=6';
+const ETHYL_ACETATE = 'C.CH2.CH3.CH3.O.O|0-2,0-4,0=5,1-3,1-4';
+const AMMONIA = 'NH3|';
+/** 4-Aminophenol: a benzene ring with an alcohol on one side and an amine straight across. */
+const AMINOPHENOL = 'C.C.CH.CH.CH.CH.NH2.OH|0-2,0=4,0-6,1-3,1=5,1-7,2=3,4-5';
+const PARACETAMOL =
+  'C.C.C.CH.CH.CH.CH.CH3.NH.O.OH|0-3,0=5,0-8,1-4,1=6,1-10,2-7,2-8,2=9,3=4,5-6';
 const ASPIRIN = 'C.C.C.C.CH.CH.CH.CH.CH3.O.O.O.OH|0-1,0=2,0-4,1=10,1-12,2-5,2-9,3-8,3-9,3=11,4=6,5=7,6-7';
 
 export const syntheses: Synthesis[] = [
@@ -181,6 +187,65 @@ export const syntheses: Synthesis[] = [
     ],
   },
   {
+    id: 'ethyl-acetate',
+    name: { en: 'Pear drops', fr: 'Bonbon à la poire' },
+    about: {
+      en: 'Ethyl acetate smells of pear drops. It is the gentler nail polish remover, it is in many glues, and it takes the caffeine out of some coffee beans.',
+      fr: 'L’acétate d’éthyle sent le bonbon à la poire. C’est le dissolvant le plus doux, il entre dans beaucoup de colles et il retire la caféine de certains cafés.',
+    },
+    steps: [
+      {
+        name: { en: 'Ethanol', fr: 'Éthanol' },
+        add: [ETHENE, WATER],
+        goal: [ETHANOL],
+        about: {
+          en: 'Water opens the double bond of ethene and the result is plain alcohol.',
+          fr: 'L’eau ouvre la double liaison de l’éthène et l’on obtient de l’alcool ordinaire.',
+        },
+      },
+      {
+        name: { en: 'Ethyl acetate', fr: 'Acétate d’éthyle' },
+        add: [ACETIC],
+        goal: [ETHYL_ACETATE, WATER],
+        keep: [ETHYL_ACETATE],
+        about: {
+          en: 'An acid and an alcohol join, and a water leaves. This is how most fruity smells are built, in a flask and in the fruit itself.',
+          fr: 'Un acide et un alcool s’unissent, et une molécule d’eau s’en va. C’est ainsi que naissent la plupart des odeurs fruitées, en ballon comme dans le fruit.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'paracetamol',
+    name: { en: 'Paracetamol', fr: 'Paracétamol' },
+    about: {
+      en: 'The most used medicine for pain and fever, sold as Doliprane, Tylenol and Panadol. It is on the World Health Organization’s list of essential medicines.',
+      fr: 'Le médicament le plus utilisé contre la douleur et la fièvre, vendu sous les noms de Doliprane, Dafalgan ou Efferalgan. Il figure sur la liste des médicaments essentiels de l’Organisation mondiale de la santé.',
+    },
+    steps: [
+      {
+        name: { en: '4-Aminophenol', fr: '4-Aminophénol' },
+        add: [PHENOL, AMMONIA],
+        goal: [AMINOPHENOL, HYDROGEN],
+        keep: [AMINOPHENOL],
+        about: {
+          en: 'The nitrogen takes the place straight across the ring from the oxygen, and a hydrogen pair leaves. A factory needs two steps for this.',
+          fr: 'L’azote prend la place opposée à l’oxygène sur l’anneau, et deux hydrogènes s’en vont. Une usine, elle, s’y prend en deux étapes.',
+        },
+      },
+      {
+        name: { en: 'Paracetamol', fr: 'Paracétamol' },
+        add: [ACETIC],
+        goal: [PARACETAMOL, WATER],
+        keep: [PARACETAMOL],
+        about: {
+          en: 'Acetic acid caps the nitrogen, and a water leaves. That cap is what makes the molecule a medicine rather than an irritant.',
+          fr: 'L’acide acétique coiffe l’azote, et une molécule d’eau s’en va. C’est cette coiffe qui fait du composant un médicament plutôt qu’un irritant.',
+        },
+      },
+    ],
+  },
+  {
     id: 'aspirin',
     name: { en: 'Aspirin', fr: 'Aspirine' },
     about: {
@@ -215,7 +280,7 @@ export const syntheses: Synthesis[] = [
 /** What the step before kept, and so what is already on the board. */
 export const carriedInto = ({ steps }: Synthesis, index: number): string[] => {
   const before = steps[index - 1];
-  return before ? (before.keep ?? before.goal) : [];
+  return before ? (before.keep ?? before.goal) : [];
 };
 
 /** One step as a reaction, so that the board rules can treat it like any other. */
