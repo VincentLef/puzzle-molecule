@@ -87,11 +87,17 @@ function Playing() {
   const { mode, level, molecule, feedback, found, here, reaction, cuts, past, synthesis, step } = game;
   const wide = useWide();
   const map = useRef<HTMLDialogElement>(null);
+  const onBoard = useRef<HTMLLIElement>(null);
   const par = useMemo(() => reactionPar(reaction), [reaction]);
 
   const codes = found[level.id] ?? [];
   const known = level.forms.filter((form) => codes.includes(form.code));
   const done = known.length === level.forms.length;
+
+  // The panel holds every step, so bring the one on the board into view.
+  useEffect(() => {
+    onBoard.current?.scrollIntoView({ block: 'center' });
+  }, [mode, synthesis, step]);
 
   useEffect(() => {
     if (mode !== 'find' || !settled(level, molecule)) return;
@@ -165,28 +171,30 @@ function Playing() {
     if (feedback?.kind === 'failed') next = { label: 'Try again', go: game.clear };
     panel = (
       <>
-        <ol className="steps" aria-label="Steps">
-          <li className="done"><CodeList codes={steps[0]!.add} /></li>
+        <ol className="route" aria-label="Steps">
+          <li className="done">
+            <p className="note">Start with <CodeList codes={steps[0]!.add} /></p>
+          </li>
           {steps.map((item, i) => {
-            // What the next step brings is written here, before the arrow that leads to it.
-            const brings = steps[i + 1]?.add ?? [];
+            const brings = steps[i]!.add;
+            const kept = i === steps.length - 1 ? undefined : item.keep ?? item.goal;
             return (
               <li
                 key={item.name}
-                className={i === step ? 'now' : i < step ? 'done' : ''}
+                ref={i === step ? onBoard : undefined}
+                className={i === step ? 'now' : i < step ? 'done' : 'later'}
                 aria-current={i === step ? 'step' : undefined}
               >
-                {item.name}
-                {brings.length > 0 && (
-                  // Dim until the step that brings them in, so only what is on the board stands out.
-                  <span className={i >= step ? 'later' : ''}> + <CodeList codes={brings} /></span>
-                )}
+                <p className="note">
+                  Step {i + 1}
+                  {i > 0 && brings.length > 0 && <>, with <CodeList codes={brings} /></>}
+                  {i === step ? '. Turn the board into:' : `. ${item.name}`}
+                </p>
+                {goalList(item.goal, kept)}
               </li>
             );
           })}
         </ol>
-        <p className="note">Step {step + 1} of {steps.length}. Turn everything on the board into:</p>
-        {goalList(reaction.goal, last ? undefined : steps[step]!.keep ?? reaction.goal)}
       </>
     );
   } else {
@@ -211,11 +219,15 @@ function Playing() {
 
       <header>
         <h1>{title}</h1>
-        <div className="count">{count}</div>
+        {!cutting(mode) && <div className="count">{count}</div>}
       </header>
 
       <div className="play">
-        <Board />
+        <div className="stage">
+          <Board />
+          {/* The energy sits on the board, where the player is looking. */}
+          {cutting(mode) && <div className="gauge">{count}</div>}
+        </div>
         {panel && <aside>{panel}</aside>}
       </div>
 
