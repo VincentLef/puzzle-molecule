@@ -16,8 +16,6 @@ export interface Step {
   keep?: string[];
   /** Other drawings of the same molecules that also finish the step. */
   same?: string[][];
-  /** The fewest cuts, where working it out on every move would be too slow. */
-  cuts?: number;
   /** Shown when the step is solved: what this reaction is or where it happens. */
   about: string;
 }
@@ -158,7 +156,6 @@ export const syntheses: Synthesis[] = [
         add: [PHENOL, CARBON_DIOXIDE],
         goal: [SALICYLIC],
         same: [[SALICYLIC_OTHER]],
-        cuts: 2,
         about:
           'Carbon dioxide is pressed onto phenol next to its oxygen. This acid is a close relative of what is in willow bark. It eases pain, but it is harsh on the stomach.',
       },
@@ -167,7 +164,6 @@ export const syntheses: Synthesis[] = [
         add: [ACETIC],
         goal: [ASPIRIN, WATER],
         keep: [ASPIRIN],
-        cuts: 2,
         about:
           'Acetic acid caps the oxygen on the ring, and a water leaves.',
       },
@@ -190,7 +186,6 @@ export function stepReaction(synthesis: Synthesis, index: number): Reaction {
     start: [...carriedInto(synthesis, index), ...step.add],
     goal: step.goal,
     same: step.same,
-    cuts: step.cuts,
     about: step.about,
   };
 }

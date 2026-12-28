@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fillHydrogens, formulaAtoms } from '../chem/molecule.ts';
 import { canonicalCode } from '../chem/canonical.ts';
-import { fewestCuts, moleculeOf, pieces, together } from '../chem/structure.ts';
+import { moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
@@ -79,8 +79,7 @@ describe('syntheses', () => {
     }
   });
 
-  // Matching the atoms of a twenty-atom drawing takes seconds, hence the long wait.
-  it('build their compound step by step, each step balanced and solvable', { timeout: 60000 }, () => {
+  it('build their compound step by step, each step balanced and solvable', () => {
     for (const synthesis of syntheses) {
       // The compound is named as people know it; the last step names the molecule.
       expect(synthesis.steps.at(-1)!.name.length, synthesis.id).toBeGreaterThan(0);
@@ -91,14 +90,6 @@ describe('syntheses', () => {
         expect([...start.atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
         expect(judgeReaction(reaction, start).kind, reaction.id).toBe('other');
         expect(judgeReaction(reaction, goal).kind, reaction.id).toBe('done');
-        // A step that gives its own number of cuts is checked against the real one.
-        expect(reactionPar(reaction), reaction.id).toBe(
-          Math.min(
-            ...[step.goal, ...(step.same ?? [])].map((goal) =>
-              fewestCuts(reactionStart(reaction), together(goal.map(moleculeOf))),
-            ),
-          ),
-        );
         // What the step keeps is one of the molecules it makes, and is on the next board.
         for (const code of step.keep ?? []) expect(step.goal, reaction.id).toContain(code);
         // Another drawing of the same molecules finishes the step too.
@@ -113,6 +104,18 @@ describe('syntheses', () => {
         expect(crossings(useGame.getState().molecule, useGame.getState().points), reaction.id).toBe(0);
       });
     }
+  });
+
+  it('have no energy, so cuts never run out or fail a step', () => {
+    const { open, tapBond, bond } = useGame.getState();
+    open('synthesis', 'vinegar');
+    // Ethene and water, C, C, H, H, H, H, O, H, H: cut a hydrogen off the water and put it back.
+    for (let i = 0; i < 12; i++) {
+      tapBond(useGame.getState().molecule.bonds.findIndex(({ a, b }) => Math.min(a, b) === 6 && Math.max(a, b) === 7));
+      expect(useGame.getState().feedback).toBeNull();
+      bond(6, 7);
+    }
+    expect(useGame.getState().cuts).toBe(12);
   });
 
   it('carries the molecules of a finished step into the next one', () => {

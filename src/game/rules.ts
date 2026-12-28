@@ -92,14 +92,7 @@ export function settled(level: Level, molecule: Molecule): { from: string; to: s
 
 export const reactionStart = ({ start }: Reaction): Molecule => together(start.map(moleculeOf));
 export const reactionPar = (reaction: Reaction): number =>
-  reaction.cuts ??
-  Math.min(...goalsOf(reaction).map((goal) => fewestCuts(reactionStart(reaction), together(goal.map(moleculeOf)))));
-
-/**
- * Above this many atoms, matching two drawings atom by atom takes seconds, so the
- * board stops asking whether the goal is still within reach.
- */
-const TOO_MANY_TO_MATCH = 14;
+  fewestCuts(reactionStart(reaction), together(reaction.goal.map(moleculeOf)));
 
 /** Energy a reaction gives on top of the least it can be done with. */
 const SPARE_ENERGY = 2;
@@ -109,10 +102,9 @@ export const reactionEnergy = (reaction: Reaction): number => reactionPar(reacti
 /** Every set of molecules that finishes a reaction: its goal, and any other drawing of it. */
 const goalsOf = ({ goal, same }: Reaction): string[][] => [goal, ...(same ?? [])];
 
-/** Whether a goal can still be made from this drawing by only making bonds. */
-export const withoutCuts = (reaction: Reaction, molecule: Molecule): boolean =>
-  molecule.atoms.length > TOO_MANY_TO_MATCH ||
-  goalsOf(reaction).some((goal) => fewestCuts(molecule, together(goal.map(moleculeOf))) === 0);
+/** Whether the goal can still be made from this drawing by only making bonds. */
+export const withoutCuts = ({ goal }: Reaction, molecule: Molecule): boolean =>
+  fewestCuts(molecule, together(goal.map(moleculeOf))) === 0;
 
 export type ReactionVerdict = { kind: 'open'; bondsLeft: number } | { kind: 'other' } | { kind: 'done' };
 

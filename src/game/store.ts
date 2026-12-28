@@ -22,13 +22,13 @@ import {
 
 export type Mode = 'find' | 'reactions' | 'synthesis';
 
-/** Modes where a tap cuts a bond and cuts use energy. */
+/** Modes where a tap cuts a bond, instead of cycling it. */
 export const cutting = (mode: Mode): boolean => mode !== 'find';
 
 interface Board {
   molecule: Molecule;
   points: Point[];
-  /** Bonds cut so far. Reactions and syntheses count them: each cut uses one energy. */
+  /** Bonds cut so far. In a reaction each cut uses one energy. */
   cuts: number;
 }
 
@@ -120,7 +120,7 @@ export const useGame = create<GameState>()(
         const at = ++ticks;
         if (cutting(mode)) {
           if (judgeReaction(reaction, molecule).kind !== 'done') {
-            const failed = cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
+            const failed = mode === 'reactions' && cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
             return { feedback: failed ? { kind: 'failed', at } : null };
           }
           if (mode === 'synthesis') {
@@ -240,7 +240,7 @@ export const useGame = create<GameState>()(
         tapBond: (index) => {
           if (over()) return;
           const { mode, molecule, cuts, reaction } = get();
-          if (cutting(mode) && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
+          if (mode === 'reactions' && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
           else if (cutting(mode)) apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
           else apply(cycleBond(molecule, index));
         },

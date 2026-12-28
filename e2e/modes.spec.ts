@@ -96,6 +96,8 @@ test('a reaction fails without energy, and starts over', async ({ page }) => {
 test('a synthesis builds a compound step by step', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
   await expect(page.getByRole('heading', { name: 'Make Vinegar' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Energy/ })).toHaveCount(0);
+  await expect(status(page)).toContainText('Tap a bond to cut it. Then drag');
   // Every step is in the panel, from the molecules it starts with to the compound.
   const route = page.getByRole('list', { name: 'Steps' });
   await expect(route).toContainText('Start with C2H4 + H2O');

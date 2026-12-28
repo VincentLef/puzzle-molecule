@@ -39,11 +39,12 @@ function hint(level: Level, molecule: Molecule): string {
   }
 }
 
-function reactionHint(reaction: Reaction, molecule: Molecule, cuts: number): string {
+function reactionHint(mode: Mode, reaction: Reaction, molecule: Molecule, cuts: number): string {
   const verdict = judgeReaction(reaction, molecule);
   if (verdict.kind === 'open') return `${plural(verdict.bondsLeft, 'bond')} to make.`;
   if (verdict.kind === 'other' && cuts > 0) return 'Every bond is made, but these are not the molecules you need.';
-  return 'Tap a bond to cut it, which uses energy. Then drag atoms together to bond them another way.';
+  const cost = mode === 'reactions' ? ', which uses energy' : '';
+  return `Tap a bond to cut it${cost}. Then drag atoms together to bond them another way.`;
 }
 
 function feedbackText(level: Level, feedback: Feedback, done: boolean, cuts: number, par: number): string {
@@ -88,7 +89,8 @@ function Playing() {
   const { mode, level, molecule, feedback, found, here, reaction, cuts, past, synthesis, step } = game;
   const wide = useWide();
   const map = useRef<HTMLDialogElement>(null);
-  const par = useMemo(() => reactionPar(reaction), [reaction]);
+  // Only reactions have energy. Working out the least for a large synthesis step would take seconds.
+  const par = useMemo(() => (mode === 'reactions' ? reactionPar(reaction) : 0), [mode, reaction]);
 
   const codes = found[level.id] ?? [];
   const known = level.forms.filter((form) => codes.includes(form.code));
@@ -104,7 +106,7 @@ function Playing() {
   const lastStep = mode === 'synthesis' && step === synthesis.steps.length - 1;
   const text = !feedback
     ? cutting(mode)
-      ? reactionHint(reaction, molecule, cuts)
+      ? reactionHint(mode, reaction, molecule, cuts)
       : hint(level, molecule)
     : solved && mode === 'synthesis'
       ? lastStep
@@ -143,7 +145,7 @@ function Playing() {
   );
 
   let title: ReactNode;
-  let count: ReactNode;
+  let count: ReactNode = null;
   let panel: ReactNode = null;
   let next: { label: string; go: () => void } | null = null;
   if (mode === 'find') {
@@ -155,15 +157,12 @@ function Playing() {
   } else if (mode === 'synthesis') {
     const { steps } = synthesis;
     const last = step === steps.length - 1;
-    const energy = reactionEnergy(reaction);
     title = <>Make {synthesis.name}</>;
-    count = <Energy left={energy - cuts} of={energy} />;
     if (solved) {
       const following = syntheses[syntheses.indexOf(synthesis) + 1];
       if (!last) next = { label: 'Next step', go: game.nextStep };
       else if (following) next = { label: 'Next compound', go: () => replaceWith(linkTo(mode, following.id)) };
     }
-    if (feedback?.kind === 'failed') next = { label: 'Try again', go: game.clear };
     panel = (
       <Steps at={step + 1}>
         <li className="done">
@@ -211,13 +210,13 @@ function Playing() {
 
       <header>
         <h1>{title}</h1>
-        {!cutting(mode) && <div className="count">{count}</div>}
+        {mode === 'find' && <div className="count">{count}</div>}
       </header>
 
       <div className="play">
         <div className="stage">
           {/* The energy is in the frame of the board, where the player is looking, but clear of the atoms. */}
-          {cutting(mode) && <div className="gauge">{count}</div>}
+          {mode === 'reactions' && <div className="gauge">{count}</div>}
           <Board />
         </div>
         {panel && <aside>{panel}</aside>}
