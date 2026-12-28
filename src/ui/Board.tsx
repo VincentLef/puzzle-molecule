@@ -3,6 +3,8 @@ import { freeValences } from '../chem/molecule.ts';
 import { openAngles, pull, type Point } from '../game/layout.ts';
 import { connect, judge, settled } from '../game/rules.ts';
 import { useGame } from '../game/store.ts';
+import type { Move } from '../game/tutorial.ts';
+import { Hand } from './Hand.tsx';
 import { useTween } from './useTween.ts';
 
 const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluorine', Cl: 'Chlorine', Br: 'Bromine' };
@@ -34,9 +36,9 @@ interface Drag {
 /**
  * Atoms follow the pointer. Drop one next to another to bond them, or anywhere to move it.
  * Tapping one atom and then another also bonds them. Tapping a bond cycles it,
- * or cuts it in a reaction.
+ * or cuts it in a reaction. In the tutorial a hand shows the move in `guide`.
  */
-export function Board() {
+export function Board({ guide = null }: { guide?: Move | null }) {
   const { molecule, points: target, size, mode, level, feedback, bond, tapBond, drop, resize } = useGame();
   const svg = useRef<SVGSVGElement>(null);
   const [drag, showDrag] = useState<Drag | null>(null);
@@ -247,6 +249,7 @@ export function Board() {
         );
       })}
 
+      {guide && !drag && points === target && <Hand move={guide} from={points[guide.a]!} to={points[guide.b]!} />}
       {failed && (
         <>
           <rect className="smear" width={size.width} height={size.height} />

@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Molecule } from '../chem/molecule.ts';
 import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
+import { lessons } from '../levels/tutorial.ts';
 import { relax, spread, tidy, type Point, type Size } from './layout.ts';
 import {
   connect,
@@ -48,6 +49,8 @@ interface GameState extends Board {
   found: Record<string, string[]>;
   /** Fewest cuts used to finish each reaction, by its id. Saved. */
   reacted: Record<string, number>;
+  /** Whether the player has finished the tutorial. Saved. */
+  taught: boolean;
   /** The last form completed on this board: where the player is on the map. */
   here: string | null;
   past: Board[];
@@ -55,6 +58,10 @@ interface GameState extends Board {
 
   /** Starts a level, or a reaction, with a fresh board. */
   open: (mode: Mode, id: string) => void;
+  /** Starts the tutorial from its first board. */
+  openTutorial: () => void;
+  nextLesson: () => void;
+  endTutorial: () => void;
   resize: (size: Size) => void;
   /** Bonds a to b. b stays in place. `from` is where a drag left the atoms. */
   bond: (a: number, b: number, from?: Point[]) => void;
@@ -152,6 +159,7 @@ export const useGame = create<GameState>()(
         reaction: reactions[0]!,
         found: {},
         reacted: {},
+        taught: false,
         here: null,
         past: [],
         feedback: null,
@@ -165,6 +173,19 @@ export const useGame = create<GameState>()(
           }
           reset();
         },
+        openTutorial: () => {
+          // Lessons start with nothing found, however often they are played.
+          const found = Object.fromEntries(
+            Object.entries(get().found).filter(([id]) => !lessons.some((lesson) => lesson.id === id)),
+          );
+          set({ mode: 'find', level: lessons[0]!, found });
+          reset();
+        },
+        nextLesson: () => {
+          set({ level: lessons[lessons.indexOf(get().level) + 1] ?? lessons[0]! });
+          reset();
+        },
+        endTutorial: () => set({ taught: true }),
         resize: (next) => {
           const { size: now, points, molecule } = get();
           if (next.width === now.width && next.height === now.height) return;
@@ -233,7 +254,7 @@ export const useGame = create<GameState>()(
     {
       name: 'puzzle-molecule',
       version: 1,
-      partialize: ({ found, reacted }) => ({ found, reacted }),
+      partialize: ({ found, reacted, taught }) => ({ found, reacted, taught }),
     },
   ),
 );

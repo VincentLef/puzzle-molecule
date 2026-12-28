@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { LevelList } from './LevelList.tsx';
 import { Menu } from './Menu.tsx';
 import { Play } from './Play.tsx';
+import { Tutorial } from './Tutorial.tsx';
 import { useRoute } from './route.ts';
 
 export function App() {
@@ -12,6 +13,8 @@ export function App() {
   switch (route.screen) {
     case 'menu':
       return <Menu />;
+    case 'tutorial':
+      return <Tutorial />;
     case 'levels':
       return <LevelList mode={route.mode} />;
     case 'play':
