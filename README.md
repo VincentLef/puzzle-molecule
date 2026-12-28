@@ -24,6 +24,10 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 | `npm run build` | Type check, then static site in `dist/` |
 | `npm run levels` | Rebuilds `src/levels/levels.json` from `definitions.ts` |
 
+## Put it online
+
+Each merge to `main` runs the tests, builds the game and publishes it at https://vincentlef.github.io/puzzle-molecule/ (`.github/workflows/deploy.yml`). In the repository settings, the source under Pages must be "GitHub Actions".
+
 ## Where things are
 
 - `src/chem`: valence, the same-structure check, and the search for every form of a formula. No interface code.
