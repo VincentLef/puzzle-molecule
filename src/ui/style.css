@@ -107,10 +107,17 @@ section strong { font: 400 2.1rem / 1.1 var(--display); }
     radial-gradient(60% 45% at 20% 25%, rgb(243 241 231 / 0.035), transparent),
     radial-gradient(50% 55% at 85% 70%, rgb(243 241 231 / 0.04), transparent);
 }
-.backdrop img { position: absolute; width: clamp(280px, 44vw, 600px); opacity: 0.95; }
-.backdrop img:nth-child(1) { left: -6%; top: 1%; rotate: -14deg; }
-.backdrop img:nth-child(2) { right: -8%; top: 24%; rotate: 8deg; }
-.backdrop img:nth-child(3) { left: 34%; bottom: 8%; rotate: -5deg; }
+.backdrop img { position: absolute; }
+.wipe { width: clamp(280px, 44vw, 600px); opacity: 0.95; }
+.wipe:nth-child(1) { left: -6%; top: 1%; rotate: -14deg; }
+.wipe:nth-child(2) { right: -8%; top: 24%; rotate: 8deg; }
+.wipe:nth-child(3) { left: 34%; bottom: 8%; rotate: -5deg; }
+.note-sketch { left: var(--x); top: var(--y); translate: -50% -50%; opacity: 0.2; }
+@media (max-width: 899px) {
+  .note-sketch { left: var(--tall-x); top: var(--tall-y); scale: 0.62; }
+  .wide-only { display: none; }
+}
+@media (max-width: 1599px) { .roomy { display: none; } }
 
 /* The board, with the map or the goal beside it, or below it on a narrow screen. */
 .play { flex: 1; min-height: 0; display: flex; gap: 12px; }

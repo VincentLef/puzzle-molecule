@@ -1,4 +1,4 @@
-import { memo, Suspense, use } from 'react';
+import { memo, Suspense, use, type CSSProperties } from 'react';
 import { chalk, font, lettering, type Draw } from './chalk.ts';
 
 const GRAIN = 0.44;
@@ -25,16 +25,7 @@ const wipe = (variant: number) =>
     }
   }, 1.5);
 
-/** The used blackboard behind a level. */
-export const Backdrop = memo(function Backdrop() {
-  return (
-    <div className="backdrop" aria-hidden="true">
-      {[1, 2, 3].map((variant) => <img key={variant} src={wipe(variant)} alt="" />)}
-    </div>
-  );
-});
-
-/** Writes text with its numbers lowered, as in H2O. */
+/** Writes text, by default with its numbers lowered as in H2O, and gives the place where it ends. */
 function write(context: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, lower = true) {
   for (const part of text.split(/(\d+)/)) {
     const low = lower && /^\d/.test(part);
@@ -42,6 +33,7 @@ function write(context: CanvasRenderingContext2D, text: string, x: number, y: nu
     context.fillText(part, x, low ? y + size * 0.2 : y);
     x += context.measureText(part).width;
   }
+  return x;
 }
 
 function stroke(context: CanvasRenderingContext2D, points: [number, number][]) {
@@ -58,12 +50,15 @@ const around = (x: number, y: number, radius: number, angle: number): [number, n
 interface Note {
   name: string;
   size: [width: number, height: number];
-  /** Where its middle goes, as parts of the board: on a wide board, and on a tall one. */
+  /** Where its middle goes, as parts of the board or the screen: when that is wide, and when it is tall. */
   wide: [x: number, y: number];
-  tall: [x: number, y: number];
+  tall?: [x: number, y: number];
+  /** Needs the empty sides of a very wide screen. */
+  roomy?: boolean;
   draw: Draw;
 }
 
+/** On the board. */
 const NOTES: Note[] = [
   {
     name: 'valences',
@@ -128,16 +123,104 @@ const NOTES: Note[] = [
   },
 ];
 
+/** Around the board. They keep to things that are not in any level, and to places the screens leave empty. */
+const MARGIN_NOTES: Note[] = [
+  {
+    name: 'mole',
+    size: [170, 60],
+    wide: [0.47, 0.065],
+    tall: [0.76, 0.045],
+    draw: (context) => {
+      const end = write(context, '6.02 × 10', 8, 44, 32, false);
+      write(context, '23', end + 1, 30, 20, false);
+    },
+  },
+  {
+    name: 'flask',
+    size: [90, 110],
+    wide: [0.93, 0.8],
+    tall: [0.925, 0.95],
+    draw: (context) => {
+      stroke(context, [[36, 10], [36, 42], [12, 92], [16, 100], [74, 100], [78, 92], [54, 42], [54, 10]]);
+      stroke(context, [[30, 10], [60, 10]]);
+      stroke(context, [[23, 70], [35, 67], [50, 72], [67, 69]]);
+      for (const [x, y, radius] of [[38, 84, 4], [54, 88, 3], [47, 58, 3]] as const) {
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.stroke();
+      }
+    },
+  },
+  {
+    name: 'orbits',
+    size: [110, 100],
+    wide: [0.08, 0.92],
+    tall: [0.08, 0.955],
+    draw: (context) => {
+      for (const turn of [0, Math.PI / 3, -Math.PI / 3]) {
+        context.beginPath();
+        context.ellipse(55, 50, 44, 15, turn, 0, Math.PI * 2 + 0.2);
+        context.stroke();
+      }
+      context.beginPath();
+      context.arc(55, 50, 5, 0, Math.PI * 2);
+      context.fill();
+    },
+  },
+  {
+    name: 'salt',
+    size: [150, 60],
+    wide: [0.25, 0.93],
+    draw: (context) => {
+      const sodium = write(context, 'Na', 8, 44, 34, false);
+      const plus = write(context, '+', sodium + 1, 28, 24, false);
+      const chlorine = write(context, '+ Cl', plus + 8, 44, 34, false);
+      write(context, '–', chlorine + 2, 28, 24, false);
+    },
+  },
+  {
+    name: 'gases',
+    size: [150, 56],
+    wide: [0.76, 0.93],
+    draw: (context) => {
+      write(context, 'He  Ne  Ar', 8, 38, 32, false);
+    },
+  },
+  {
+    name: 'acidity',
+    size: [90, 50],
+    wide: [0.8, 0.58],
+    draw: (context) => {
+      write(context, 'pH = 7', 8, 34, 28, false);
+    },
+  },
+  {
+    name: 'gas law',
+    size: [150, 60],
+    wide: [0.085, 0.34],
+    roomy: true,
+    draw: (context) => {
+      write(context, 'PV = nRT', 8, 42, 34, false);
+    },
+  },
+];
+
+function sketch({ name, size: [width, height], draw }: Note): string {
+  return chalk(name, 'chalk', width, height, GRAIN, 0, (context, random) => {
+    context.lineWidth = 2.4;
+    context.lineCap = context.lineJoin = 'round';
+    draw(context, random);
+  });
+}
+
 function Sketches({ width, height }: { width: number; height: number }) {
   use(lettering);
-  return NOTES.map(({ name, size: [w, h], wide, tall, draw }) => {
-    const [x, y] = height > width ? tall : wide;
-    const href = chalk(name, 'chalk', w, h, GRAIN, 0, (context, random) => {
-      context.lineWidth = 2.4;
-      context.lineCap = context.lineJoin = 'round';
-      draw(context, random);
-    });
-    return <image key={name} href={href} x={x * width - w / 2} y={y * height - h / 2} width={w} height={h} />;
+  return NOTES.map((note) => {
+    const [w, h] = note.size;
+    const [x, y] = (height > width && note.tall) || note.wide;
+    return (
+      <image key={note.name} href={sketch(note)} x={x * width - w / 2} y={y * height - h / 2} width={w} height={h} />
+    );
   });
 }
 
@@ -149,5 +232,38 @@ export const Notes = memo(function Notes({ width, height }: { width: number; hei
         <Sketches width={width} height={height} />
       </Suspense>
     </g>
+  );
+});
+
+const share = (part: number) => `${part * 100}%`;
+
+function MarginSketches() {
+  use(lettering);
+  return MARGIN_NOTES.map((note) => {
+    const [x, y] = note.wide;
+    const [tallX, tallY] = note.tall ?? note.wide;
+    const place = { '--x': share(x), '--y': share(y), '--tall-x': share(tallX), '--tall-y': share(tallY) };
+    return (
+      <img
+        key={note.name}
+        className={`note-sketch${note.tall ? '' : ' wide-only'}${note.roomy ? ' roomy' : ''}`}
+        src={sketch(note)}
+        width={note.size[0]}
+        style={place as CSSProperties}
+        alt=""
+      />
+    );
+  });
+}
+
+/** The used blackboard behind a level: eraser marks on the whole screen, and notes around the board. */
+export const Backdrop = memo(function Backdrop() {
+  return (
+    <div className="backdrop" aria-hidden="true">
+      {[1, 2, 3].map((variant) => <img key={variant} className="wipe" src={wipe(variant)} alt="" />)}
+      <Suspense>
+        <MarginSketches />
+      </Suspense>
+    </div>
   );
 });
