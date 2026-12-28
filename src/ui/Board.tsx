@@ -6,6 +6,7 @@ import { useGame } from '../game/store.ts';
 import type { Move } from '../game/tutorial.ts';
 import type { Colour } from './chalk.ts';
 import { ChalkCircle, ChalkDot, ChalkLetter, ChalkLine } from './ChalkMarks.tsx';
+import { Notes } from './Backdrop.tsx';
 import { Hand } from './Hand.tsx';
 import { useTween } from './useTween.ts';
 
@@ -17,6 +18,8 @@ const COLOURS: Record<Element, Colour> = {
 const MIN_WIDTH = 480;
 const MIN_HEIGHT = 560;
 const RADIUS = 25;
+/** Where a bond meets the circle of an atom, from its centre. */
+const RIM = RADIUS - 1;
 /** Dropping an atom this close to another bonds them, between centres, in board units. */
 const REACH = 100;
 /**
@@ -157,12 +160,15 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       }}
       onPointerCancel={() => setDrag(null)}
     >
+      <Notes {...size} />
       {molecule.bonds.map(({ a, b, order }, i) => {
         const p = points[a]!;
         const q = points[b]!;
         const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
         const nx = -(q.y - p.y) / length;
         const ny = (q.x - p.x) / length;
+        // Atoms let the board through, so a bond stops at their circles.
+        const [start, end] = [RIM / length, 1 - RIM / length];
         const kind = ['', 'Single', 'Double', 'Triple'][order];
         return (
           <g
@@ -176,10 +182,10 @@ export function Board({ guide = null }: { guide?: Move | null }) {
             onKeyDown={onKey(() => tapBond(i))}
           >
             <line className="bond-hit" x1={p.x} y1={p.y} x2={q.x} y2={q.y} />
-            {Array.from({ length: order }, (_, k) => {
+            {start < end && Array.from({ length: order }, (_, k) => {
               const shift = (k - (order - 1) / 2) * 9;
-              const from = { x: p.x + nx * shift, y: p.y + ny * shift };
-              const to = { x: q.x + nx * shift, y: q.y + ny * shift };
+              const from = { x: p.x + (q.x - p.x) * start + nx * shift, y: p.y + (q.y - p.y) * start + ny * shift };
+              const to = { x: p.x + (q.x - p.x) * end + nx * shift, y: p.y + (q.y - p.y) * end + ny * shift };
               return (
                 <g key={k}>
                   <ChalkLine from={from} to={to} variant={i + k} />

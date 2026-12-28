@@ -66,19 +66,28 @@ function blur(source: HTMLCanvasElement, by: number): HTMLCanvasElement {
   return back.canvas;
 }
 
-type Draw = (context: CanvasRenderingContext2D, random: () => number) => void;
+export type Draw = (context: CanvasRenderingContext2D, random: () => number) => void;
 
 const drawings = new Map<string, string>();
 
 /** Draws in plain colour, rubs it over the rough board and leaves a little dust around it. */
-function chalk(key: string, colour: Colour, width: number, height: number, grain: number, dust: number, draw: Draw) {
+export function chalk(
+  key: string,
+  colour: Colour,
+  width: number,
+  height: number,
+  grain: number,
+  dust: number,
+  draw: Draw,
+  scale = SCALE,
+): string {
   const name = `${key} ${colour}`;
   const known = drawings.get(name);
   if (known) return known;
 
   const random = randomFrom(name);
-  const context = canvas(width * SCALE, height * SCALE);
-  context.scale(SCALE, SCALE);
+  const context = canvas(width * scale, height * scale);
+  context.scale(scale, scale);
   context.fillStyle = context.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue(`--${colour}`);
   draw(context, random);
 
@@ -166,7 +175,7 @@ export function dot(colour: Colour): string {
   });
 }
 
-const font = (size: number) => `400 ${size}px 'Caveat Brush', cursive`;
+export const font = (size: number) => `400 ${size}px 'Caveat Brush', cursive`;
 
 /** Letters can be drawn once this has settled. Before that they would come out in another font. */
 export const lettering: Promise<unknown> = document.fonts.load(font(31)).catch(() => undefined);
