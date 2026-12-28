@@ -33,11 +33,18 @@ Each merge to `main` runs the tests, builds the game and publishes it at https:/
 - `src/chem`: valence, the same-structure check, and the search for every form of a formula. No interface code.
 - `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions and `syntheses.ts` the multi-step syntheses.
 - `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`) and state (`store.ts`).
+- `src/i18n`: the languages. `en.ts` and `fr.ts` hold the words of the interface, and `useWords.ts` the language in use, which follows the browser until the player picks one in the menu.
 - `src/ui`: React screens (`Menu`, `LevelList`, `Play`; `route.ts` keeps the current one in the address) and the SVG board. Colours are in `style.css`. The chalk atoms and bonds of the board are drawn once on a canvas in `chalk.ts` and shown as images, so they stay smooth to drag. The faint notes and eraser marks behind them are in `Backdrop.tsx`.
+
+## Translate
+
+Names and explanations of molecules are next to each other in every language in `src/levels`, as `{ en: '…', fr: '…' }`. Everything else is in `src/i18n`. The type check fails if a language misses a text. In French, `npm test` checks for a non-breaking space before `! ? : ; %` and for curly apostrophes. Keep texts about as long as the English ones, so the board keeps its size on a phone.
+
+To add a language, add it to `src/i18n/language.ts` and follow the type errors.
 
 ## Add a level
 
-Add the formula to `src/levels/definitions.ts` with `forms: {}` and run `npm run levels`. It lists the code of every form that still needs text. Give each one a `name` and an `about`, the short explanation shown when the player finds it, and run it again. If a molecule is unstable or has no real use, say so in `about`.
+Add the formula to `src/levels/definitions.ts` with `forms: {}` and run `npm run levels`. It lists the code of every form that still needs text. Give each one a `name` and an `about`, the short explanation shown when the player finds it, both in English (`en`) and French (`fr`), and run it again. If a molecule is unstable or has no real use, say so in `about`.
 
 Forms are ways of connecting the atoms. Rings and unstable molecules count. Mirror images and cis/trans pairs count as one.
 
@@ -45,7 +52,7 @@ If a form is unstable and turns into another one in real life, give it `becomes`
 
 ## Change the tutorial
 
-Its two boards are in `src/levels/tutorial.ts`, and what it says is in `src/game/tutorial.ts`. The pointing hand works out the next move from the board, so it also helps after a wrong bond. It tries every drawing, so keep a board to about four loose atoms.
+Its two boards are in `src/levels/tutorial.ts`, what it says is under `lesson` in `src/i18n/en.ts` and `fr.ts`, and when it says it is in `src/game/tutorial.ts`. The pointing hand works out the next move from the board, so it also helps after a wrong bond. It tries every drawing, so keep a board to about four loose atoms.
 
 ## Add a reaction
 

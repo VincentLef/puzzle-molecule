@@ -14,7 +14,7 @@ function follow(level: typeof first, start: Molecule) {
   for (let step = 0; step < 30; step++) {
     const verdict = judge(level, molecule);
     if (verdict.kind === 'form' && !found.includes(verdict.code)) found.push(verdict.code);
-    said.push(instruction(level, molecule, found, null, step > 0));
+    said.push(instruction(level, molecule, found, null, step > 0, 'en'));
     const move = nextMove(level, molecule, found);
     if (!move) return { found, said };
     molecule =

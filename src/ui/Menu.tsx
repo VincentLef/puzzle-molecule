@@ -1,4 +1,6 @@
 import { useGame } from '../game/store.ts';
+import { LANGUAGES, type Language } from '../i18n/language.ts';
+import { useLanguage, useWords } from '../i18n/useWords.ts';
 import { Chalk } from './Chalk.tsx';
 import { MODES, progressOf } from './modes.ts';
 import { linkTo } from './route.ts';
@@ -37,21 +39,37 @@ function Caffeine() {
   );
 }
 
+function LanguagePicker() {
+  const { language, t } = useWords();
+  const speak = useLanguage((state) => state.speak);
+  return (
+    <div className="languages" role="group" aria-label={t.language}>
+      {(Object.keys(LANGUAGES) as Language[]).map((each) => (
+        <button key={each} lang={each} aria-pressed={each === language} onClick={() => speak(each)}>
+          {LANGUAGES[each]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Menu() {
   const game = useGame();
+  const { t } = useWords();
   return (
     <main className="menu">
       <Chalk />
+      <LanguagePicker />
       <Caffeine />
       <div className="choices">
-        <h1 className="chalk">Puzzle Molecule</h1>
-        <p className="note">Join the atoms. Find every form.</p>
-        <nav aria-label="Game modes">
-          {MODES.map(({ mode, name, about }) => (
+        <h1 className="chalk">{t.title}</h1>
+        <p className="note">{t.tagline}</p>
+        <nav aria-label={t.modesLabel}>
+          {MODES.map((mode) => (
             <a key={mode} href={linkTo(mode)}>
-              <strong>{name}</strong>
-              <span>{about}</span>
-              <small>{progressOf(mode, game)}</small>
+              <strong>{t.modes[mode].name}</strong>
+              <span>{t.modes[mode].about}</span>
+              <small>{progressOf(mode, game, t)}</small>
             </a>
           ))}
         </nav>

@@ -11,5 +11,5 @@ it('refuses a form without a name or an explanation', () => {
   const water = (forms: LevelDefinition['forms']) => () =>
     buildLevel({ id: 'x', formula: { H: 2, O: 1 }, hydrogens: 'auto', forms });
   expect(water({})).toThrow('without a name or explanation');
-  expect(water({ 'OH2|': { name: 'Water', about: '' } })).toThrow('without a name or explanation');
+  expect(water({ 'OH2|': { name: { en: 'Water', fr: 'Eau' }, about: { en: 'We drink it.', fr: '' } } })).toThrow('without a name or explanation');
 });

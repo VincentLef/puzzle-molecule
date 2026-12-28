@@ -1,3 +1,4 @@
+import { useWords } from '../i18n/useWords.ts';
 import type { Level } from '../levels/index.ts';
 import { Thumb } from './Thumb.tsx';
 
@@ -29,8 +30,9 @@ interface Props {
 }
 
 export function DiscoveryMap({ level, found, here, onPick }: Props) {
+  const { language, t } = useWords();
   const { known, at, lines, visible, next } = mapOf(level, found, here);
-  if (!known.includes(true)) return <p className="note">Find a first form to start the map.</p>;
+  if (!known.includes(true)) return <p className="note">{t.mapEmpty}</p>;
   // Many forms need smaller cards to stay clear of each other.
   const crowded = level.forms.length > 5;
   const place = (i: number) => {
@@ -40,11 +42,7 @@ export function DiscoveryMap({ level, found, here, onPick }: Props) {
   return (
     <>
       <p className="note">
-        {at === -1
-          ? 'Tap a form to go on from there.'
-          : next > 0
-            ? `${next === 1 ? '1 new form is' : `${next} new forms are`} one moved bond away.`
-            : 'Nothing new next to this form.'}
+        {at === -1 ? t.mapPick : t.mapNear(next)}
       </p>
       <div className={crowded ? 'map crowded' : 'map'}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -60,10 +58,10 @@ export function DiscoveryMap({ level, found, here, onPick }: Props) {
           return known[i] ? (
             <button key={code} style={style} aria-current={i === at || undefined} onClick={() => onPick(code)}>
               <Thumb code={code} />
-              {name}
+              {name[language]}
             </button>
           ) : (
-            <span key={code} style={style} role="img" aria-label="A form you have not found">
+            <span key={code} style={style} role="img" aria-label={t.mapUnknown}>
               ?
             </span>
           );

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useGame } from '../game/store.ts';
 import { instruction, nextMove } from '../game/tutorial.ts';
+import { useWords } from '../i18n/useWords.ts';
 import { levels } from '../levels/index.ts';
 import { lessons } from '../levels/tutorial.ts';
 import { Backdrop } from './Backdrop.tsx';
@@ -13,6 +14,7 @@ const NONE: string[] = [];
 /** Two small boards that teach the controls, then the goal. */
 export function Tutorial() {
   const { level, molecule, feedback, found, past, undo, openTutorial, nextLesson, endTutorial } = useGame();
+  const { language, t } = useWords();
   useLayoutEffect(openTutorial, [openTutorial]);
   const codes = found[level.id] ?? NONE;
   const ready = lessons.includes(level);
@@ -21,7 +23,7 @@ export function Tutorial() {
   if (!ready) return null;
 
   const last = level === lessons.at(-1);
-  const about = !move && feedback?.kind === 'found' && level.forms.find(({ code }) => code === feedback.code)!.about;
+  const about = !move && feedback?.kind === 'found' && level.forms.find(({ code }) => code === feedback.code)!.about[language];
   const finish = () => {
     endTutorial();
     replaceWith(linkTo('find', levels[0]!.id));
@@ -30,23 +32,23 @@ export function Tutorial() {
   return (
     <main>
       <Backdrop />
-      <a className="back" href={linkTo('find')}>‹ Find them all</a>
+      <a className="back" href={linkTo('find')}>‹ {t.modes.find.name}</a>
       <header>
-        <h1>Build <Formula value={level.formula} /></h1>
-        <p className="count">{codes.length} of {level.forms.length} found</p>
+        <h1>{t.build} <Formula value={level.formula} /></h1>
+        <p className="count">{t.found(codes.length, level.forms.length)}</p>
       </header>
       <div className="play">
         <Board guide={move} />
       </div>
       <p className="message lesson" role="status">
-        {instruction(level, molecule, codes, feedback, past.length > 0)}
+        {instruction(level, molecule, codes, feedback, past.length > 0, language)}
         {about && <span className="about">{about}</span>}
       </p>
       <footer>
-        <button onClick={undo} disabled={past.length === 0}>Undo</button>
+        <button onClick={undo} disabled={past.length === 0}>{t.undo}</button>
         {!move && (
           <button className="primary" onClick={last ? finish : nextLesson}>
-            {last ? 'Next level' : 'Continue'}
+            {last ? t.nextLevel : t.continue}
           </button>
         )}
       </footer>
