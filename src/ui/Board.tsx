@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { freeValences } from '../chem/molecule.ts';
 import { openAngles, pull, type Point } from '../game/layout.ts';
-import { connect, judge } from '../game/rules.ts';
+import { connect, judge, settled } from '../game/rules.ts';
 import { useGame } from '../game/store.ts';
 import { useTween } from './useTween.ts';
 
@@ -33,10 +33,11 @@ interface Drag {
 
 /**
  * Atoms follow the pointer. Drop one next to another to bond them, or anywhere to move it.
- * Tapping one atom and then another also bonds them. Tapping a bond cycles it.
+ * Tapping one atom and then another also bonds them. Tapping a bond cycles it,
+ * or cuts it in a reaction.
  */
 export function Board() {
-  const { molecule, points: target, size, level, feedback, bond, tapBond, drop, resize } = useGame();
+  const { molecule, points: target, size, mode, level, feedback, bond, tapBond, drop, resize } = useGame();
   const svg = useRef<SVGSVGElement>(null);
   const [drag, showDrag] = useState<Drag | null>(null);
   // Several pointer events can arrive before React draws, so handlers read the latest drag here.
@@ -63,7 +64,7 @@ export function Board() {
   useEffect(() => {
     setPicked(null);
     setDrag(null);
-  }, [level]);
+  }, [molecule.atoms]);
 
   const locate = (event: PointerEvent): Point => {
     const matrix = svg.current!.getScreenCTM()!.inverse();
@@ -125,14 +126,16 @@ export function Board() {
   };
 
   const free = freeValences(molecule);
-  const complete = judge(level, molecule).kind === 'form';
+  const complete = mode !== 'reactions' && judge(level, molecule).kind === 'form';
+  // An unstable form shakes before it changes.
+  const trembling = mode === 'find' && complete && settled(level, molecule) !== null;
   const near = drag && partner(drag);
   const hover = drag && near !== null && connect(molecule, drag.atom, near) ? near : null;
 
   return (
     <svg
       ref={svg}
-      className="board"
+      className={trembling ? 'board trembling' : 'board'}
       viewBox={`0 0 ${size.width} ${size.height}`}
       role="group"
       aria-label="Board"
