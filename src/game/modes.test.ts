@@ -5,7 +5,7 @@ import { moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
-import { crossings } from './layout.ts';
+import { arrange, crossings, enclosed, overlaps } from './layout.ts';
 import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
 
@@ -63,9 +63,26 @@ describe('reactions', () => {
 });
 
 describe('syntheses', () => {
+  it('start each step on a clear board, on a computer and on a phone', () => {
+    for (const synthesis of syntheses) {
+      synthesis.steps.forEach((_, index) => {
+        const reaction = stepReaction(synthesis, index);
+        const molecule = reactionStart(reaction);
+        for (const size of [{ width: 800, height: 560 }, { width: 527, height: 560 }, { width: 480, height: 560 }]) {
+          const points = arrange(molecule, size);
+          const where = `${reaction.id} at ${size.width} x ${size.height}`;
+          expect(crossings(molecule, points), `${where}, crossings`).toBe(0);
+          expect(enclosed(molecule, points), `${where}, atoms inside a ring`).toBe(0);
+          expect(overlaps(points), `${where}, atoms over each other`).toBe(0);
+        }
+      });
+    }
+  });
+
   it('build their compound step by step, each step balanced and solvable', () => {
     for (const synthesis of syntheses) {
-      expect(synthesis.steps.at(-1)!.name, synthesis.id).toBe(synthesis.name);
+      // The compound is named as people know it; the last step names the molecule.
+      expect(synthesis.steps.at(-1)!.name.length, synthesis.id).toBeGreaterThan(0);
       synthesis.steps.forEach((step, index) => {
         const reaction = stepReaction(synthesis, index);
         const start = reactionStart(reaction);
@@ -73,9 +90,13 @@ describe('syntheses', () => {
         expect([...start.atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
         expect(judgeReaction(reaction, start).kind, reaction.id).toBe('other');
         expect(judgeReaction(reaction, goal).kind, reaction.id).toBe('done');
-        expect(reactionPar(reaction), reaction.id).toBeGreaterThan(0);
         // What the step keeps is one of the molecules it makes, and is on the next board.
         for (const code of step.keep ?? []) expect(step.goal, reaction.id).toContain(code);
+        // Another drawing of the same molecules finishes the step too.
+        for (const other of step.same ?? []) {
+          expect(judgeReaction(reaction, together(other.map(moleculeOf))).kind, reaction.id).toBe('done');
+          expect([...together(other.map(moleculeOf)).atoms].sort(), reaction.id).toEqual([...goal.atoms].sort());
+        }
         expect(carriedInto(synthesis, index).length > 0, reaction.id).toBe(index > 0);
         useGame.getState().open('synthesis', synthesis.id);
         for (let before = 0; before < index; before++) useGame.getState().nextStep();
@@ -83,6 +104,18 @@ describe('syntheses', () => {
         expect(crossings(useGame.getState().molecule, useGame.getState().points), reaction.id).toBe(0);
       });
     }
+  });
+
+  it('have no energy, so cuts never run out or fail a step', () => {
+    const { open, tapBond, bond } = useGame.getState();
+    open('synthesis', 'vinegar');
+    // Ethene and water, C, C, H, H, H, H, O, H, H: cut a hydrogen off the water and put it back.
+    for (let i = 0; i < 12; i++) {
+      tapBond(useGame.getState().molecule.bonds.findIndex(({ a, b }) => Math.min(a, b) === 6 && Math.max(a, b) === 7));
+      expect(useGame.getState().feedback).toBeNull();
+      bond(6, 7);
+    }
+    expect(useGame.getState().cuts).toBe(12);
   });
 
   it('carries the molecules of a finished step into the next one', () => {

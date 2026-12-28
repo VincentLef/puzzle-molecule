@@ -14,6 +14,8 @@ export interface Step {
   goal: string[];
   /** What goes on to the next step. The rest is set aside. Defaults to the whole goal. */
   keep?: string[];
+  /** Other drawings of the same molecules that also finish the step. */
+  same?: string[][];
   /** Shown when the step is solved: what this reaction is or where it happens. */
   about: string;
 }
@@ -28,6 +30,7 @@ export interface Synthesis {
 }
 
 const WATER = 'OH2|';
+const CARBON_DIOXIDE = 'C.O.O|0=1,0=2';
 const PEROXIDE = 'OH.OH|0-1';
 const HYDROGEN = 'H.H|0-1';
 const ETHENE = 'CH2.CH2|0=1';
@@ -37,13 +40,24 @@ const UREA = 'C.NH2.NH2.O|0-1,0-2,0=3';
 const EPOXIDE = 'CH2.CH2.O|0-1,0-2,1-2';
 const GLYCOL = 'CH2.CH2.OH.OH|0-1,0-2,1-3';
 const ACETIC = 'C.CH3.O.OH|0-1,0=2,0-3';
+const PROPENE = 'CH.CH2.CH3|0=1,0-2';
+const ISOPROPANOL = 'CH.CH3.CH3.OH|0-1,0-2,0-3';
+const ACETONE = 'C.CH3.CH3.O|0-1,0-2,0=3';
+const PHENOL = 'C.CH.CH.CH.CH.CH.OH|0-1,0=2,0-6,1=3,2-4,3-5,4=5';
+/**
+ * Salicylic acid. A ring can be drawn with its double bonds in two places, and both
+ * are the same molecule, so the step that makes it accepts either.
+ */
+const SALICYLIC = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0=2,0-3,1=7,1-8,2-4,2-9,3=5,4=6,5-6';
+const SALICYLIC_OTHER = 'C.C.C.CH.CH.CH.CH.O.OH.OH|0-1,0-2,0=3,1=4,1-8,2=7,2-9,3-5,4-6,5=6';
+const ASPIRIN = 'C.C.C.C.CH.CH.CH.CH.CH3.O.O.O.OH|0-1,0=2,0-4,1=10,1-12,2-5,2-9,3-8,3-9,3=11,4=6,5=7,6-7';
 
 export const syntheses: Synthesis[] = [
   {
     id: 'urea',
     name: 'Urea',
     about:
-      'The first compound ever made from lifeless matter, in 1828, which showed that the chemistry of life is ordinary chemistry. Today it is the most used fertiliser in the world, and your body makes it to carry waste nitrogen out in urine.',
+      'A common fertiliser. Your body also makes it, to carry waste nitrogen out in urine. In 1828 a chemist made it without any living thing, a famous first step for chemistry.',
     steps: [
       {
         name: 'Ammonia',
@@ -62,9 +76,9 @@ export const syntheses: Synthesis[] = [
   },
   {
     id: 'vinegar',
-    name: 'Acetic acid',
+    name: 'Vinegar',
     about:
-      'The sour taste and smell of vinegar. Shops sell it as vinegar at about 5 parts in 100 of water, and industry turns it into plastics, paint and aspirin.',
+      'Acetic acid gives vinegar its sour taste and smell. The bottle in your kitchen is about 5 parts of it in 100, and the rest is mostly water.',
     steps: [
       {
         name: 'Ethanol',
@@ -78,7 +92,7 @@ export const syntheses: Synthesis[] = [
         goal: [ACETALDEHYDE, HYDROGEN],
         keep: [ACETALDEHYDE],
         about:
-          'Hot copper pulls two hydrogens off the alcohol. The same thing happens in your liver the morning after a drink.',
+          'Hot copper pulls two hydrogens off the alcohol. After a drink, your liver makes the same molecule in its own way.',
       },
       {
         name: 'Acetic acid',
@@ -91,22 +105,67 @@ export const syntheses: Synthesis[] = [
   },
   {
     id: 'antifreeze',
-    name: 'Ethylene glycol',
+    name: 'Antifreeze',
     about:
-      'The antifreeze in car radiators, which keeps water liquid well below zero. It is also spun into polyester for bottles and fleece jackets. It tastes sweet but is poisonous, so it is kept away from pets.',
+      'Ethylene glycol keeps the water in a car radiator liquid well below zero. It also goes into polyester. It tastes sweet but is poisonous, so keep it away from pets.',
     steps: [
       {
         name: 'Ethylene oxide',
         add: [ETHENE, PEROXIDE],
         goal: [EPOXIDE, WATER],
         keep: [EPOXIDE],
-        about: 'An oxygen wedges into the double bond, making a three-cornered ring that is eager to open again.',
+        about: 'An oxygen wedges into the double bond, making a tight ring that is eager to open again. Factories use oxygen gas instead of peroxide.',
       },
       {
         name: 'Ethylene glycol',
         add: [WATER],
         goal: [GLYCOL],
         about: 'Water opens the strained ring and gives the molecule its two alcohol ends.',
+      },
+    ],
+  },
+  {
+    id: 'acetone',
+    name: 'Acetone',
+    about:
+      'It takes nail polish off, and dissolves glue, paint and grease. Your body makes a little too, and more when you fast.',
+    steps: [
+      {
+        name: 'Isopropanol',
+        add: [PROPENE, WATER],
+        goal: [ISOPROPANOL],
+        about: 'Water opens the double bond of propene. The result is the rubbing alcohol of a first aid kit.',
+      },
+      {
+        name: 'Acetone',
+        add: [],
+        goal: [ACETONE, HYDROGEN],
+        keep: [ACETONE],
+        about: 'Hot copper or zinc pulls two hydrogens out, and the alcohol becomes a ketone.',
+      },
+    ],
+  },
+  {
+    id: 'aspirin',
+    name: 'Aspirin',
+    about:
+      'A remake of an old willow bark remedy, first sold around 1899. It eases pain and fever, and it also makes blood less likely to clot.',
+    steps: [
+      {
+        name: 'Salicylic acid',
+        add: [PHENOL, CARBON_DIOXIDE],
+        goal: [SALICYLIC],
+        same: [[SALICYLIC_OTHER]],
+        about:
+          'Carbon dioxide is pressed onto phenol next to its oxygen. This acid is a close relative of what is in willow bark. It eases pain, but it is harsh on the stomach.',
+      },
+      {
+        name: 'Aspirin',
+        add: [ACETIC],
+        goal: [ASPIRIN, WATER],
+        keep: [ASPIRIN],
+        about:
+          'Acetic acid caps the oxygen on the ring, and a water leaves.',
       },
     ],
   },
@@ -126,6 +185,7 @@ export function stepReaction(synthesis: Synthesis, index: number): Reaction {
     name: step.name,
     start: [...carriedInto(synthesis, index), ...step.add],
     goal: step.goal,
+    same: step.same,
     about: step.about,
   };
 }

@@ -95,7 +95,9 @@ test('a reaction fails without energy, and starts over', async ({ page }) => {
 
 test('a synthesis builds a compound step by step', async ({ page }) => {
   await page.goto('/#synthesis-vinegar');
-  await expect(page.getByRole('heading', { name: 'Make Acetic acid' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make Vinegar' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^Energy/ })).toHaveCount(0);
+  await expect(status(page)).toContainText('Tap a bond to cut it. Then drag');
   // Every step is in the panel, from the molecules it starts with to the compound.
   const route = page.getByRole('list', { name: 'Steps' });
   await expect(route).toContainText('Start with C2H4 + H2O');
@@ -121,10 +123,62 @@ test('a synthesis builds a compound step by step', async ({ page }) => {
   await expect(page.locator('[data-atom]')).toHaveCount(11);
   await cut(page, ['0-3', '7-8']);
   await bond(page, [[0, 7], [8, 3]]);
-  await expect(status(page)).toContainText('Acetic acid is finished!');
+  await expect(status(page)).toContainText('Vinegar is finished!');
   await expect(status(page)).toContainText('vinegar');
 
   await page.goto('/#synthesis');
   await page.reload();
-  await expect(page.getByRole('link', { name: /^Acetic acid/ })).toContainText('Made ★');
+  await expect(page.getByRole('link', { name: /^Vinegar/ })).toContainText('Made ★');
+});
+
+test('a ring is drawn as a ring, and aspirin can be made on it', async ({ page }) => {
+  await page.goto('/#synthesis-aspirin');
+  // Phenol and carbon dioxide: the ring is C0 to C5, with the oxygen on C0.
+  await expect(page.locator('[data-atom]')).toHaveCount(16);
+  await cut(page, ['1-7', '13-14']);
+  await bond(page, [[1, 13], [7, 14]]);
+  await expect(status(page)).toContainText('Salicylic acid! Keep it for the next step.');
+
+  await page.getByRole('button', { name: 'Next step' }).click();
+  // The salicylic acid, with acetic acid beside it.
+  await expect(page.locator('[data-atom]')).toHaveCount(24);
+  await cut(page, ['9-15', '16-19']);
+  await bond(page, [[9, 16], [15, 19]]);
+  await expect(status(page)).toContainText('Aspirin is finished!');
+  await expect(status(page)).toContainText('willow bark');
+});
+
+test('the steps are a carousel on a phone, and a column on a computer', async ({ page, isMobile }) => {
+  await page.goto('/#synthesis-vinegar');
+  const steps = page.getByRole('list', { name: 'Steps' }).locator('> li');
+  const back = page.getByRole('button', { name: 'Previous step' });
+  const on = page.getByRole('button', { name: 'Following step' });
+  if (!isMobile) {
+    await expect(on).toHaveCount(0);
+    for (const step of await steps.all()) await expect(step).toBeInViewport();
+    return;
+  }
+  // It opens on the step in hand, after the starting molecules.
+  await expect(steps.nth(1)).toBeInViewport({ ratio: 0.9 });
+  await expect(steps.nth(2)).not.toBeInViewport();
+  await on.click();
+  await expect(steps.nth(2)).toBeInViewport({ ratio: 0.9 });
+  await on.click();
+  await expect(on).toBeDisabled();
+  for (let i = 2; i >= 0; i--) {
+    await back.click();
+    await expect(steps.nth(i)).toBeInViewport({ ratio: 0.9 });
+  }
+  await expect(back).toBeDisabled();
+
+  // The next step brings its own item into view.
+  await cut(page, ['0-1', '6-7']);
+  await bond(page, [[1, 6], [0, 7]]);
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(steps.nth(2)).toBeInViewport({ ratio: 0.9 });
+
+  // The board keeps more room than everything below it in the play area.
+  const board = (await page.locator('.board').boundingBox())!;
+  const panel = (await page.locator('aside').boundingBox())!;
+  expect(board.height).toBeGreaterThan(2 * panel.height);
 });

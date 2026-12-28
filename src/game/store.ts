@@ -5,7 +5,7 @@ import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
 import { stepReaction, syntheses, type Synthesis } from '../levels/syntheses.ts';
 import { lessons } from '../levels/tutorial.ts';
-import { relax, spread, tidy, type Point, type Size } from './layout.ts';
+import { arrange, relax, spread, tidy, type Point, type Size } from './layout.ts';
 import {
   connect,
   cutBond,
@@ -22,13 +22,13 @@ import {
 
 export type Mode = 'find' | 'reactions' | 'synthesis';
 
-/** Modes where a tap cuts a bond and cuts use energy. */
+/** Modes where a tap cuts a bond, instead of cycling it. */
 export const cutting = (mode: Mode): boolean => mode !== 'find';
 
 interface Board {
   molecule: Molecule;
   points: Point[];
-  /** Bonds cut so far. Reactions and syntheses count them: each cut uses one energy. */
+  /** Bonds cut so far. In a reaction each cut uses one energy. */
   cuts: number;
 }
 
@@ -97,7 +97,7 @@ const freshBoard = (level: Level, size: Size): Board => {
 
 const reactionBoard = (reaction: Reaction, size: Size): Board => {
   const molecule = reactionStart(reaction);
-  return { molecule, points: tidy(molecule, spread(molecule, size), size), cuts: 0 };
+  return { molecule, points: arrange(molecule, size), cuts: 0 };
 };
 
 /** What can be started in a mode. */
@@ -120,7 +120,7 @@ export const useGame = create<GameState>()(
         const at = ++ticks;
         if (cutting(mode)) {
           if (judgeReaction(reaction, molecule).kind !== 'done') {
-            const failed = cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
+            const failed = mode === 'reactions' && cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
             return { feedback: failed ? { kind: 'failed', at } : null };
           }
           if (mode === 'synthesis') {
@@ -216,8 +216,13 @@ export const useGame = create<GameState>()(
         },
         endTutorial: () => set({ taught: true }),
         resize: (next) => {
-          const { size: now, points, molecule } = get();
+          const { size: now, points, molecule, mode, past } = get();
           if (next.width === now.width && next.height === now.height) return;
+          // Nothing has moved yet, so lay the board out for its real size.
+          if (cutting(mode) && past.length === 0) {
+            set({ size: next, points: arrange(molecule, next) });
+            return;
+          }
           const fit = (list: Point[]) =>
             list.map(({ x, y }) => ({ x: (x * next.width) / now.width, y: (y * next.height) / now.height }));
           set({
@@ -235,7 +240,7 @@ export const useGame = create<GameState>()(
         tapBond: (index) => {
           if (over()) return;
           const { mode, molecule, cuts, reaction } = get();
-          if (cutting(mode) && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
+          if (mode === 'reactions' && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
           else if (cutting(mode)) apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
           else apply(cycleBond(molecule, index));
         },

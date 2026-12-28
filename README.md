@@ -6,7 +6,7 @@ There are three ways to play:
 
 - **Find them all:** a map links forms that are one moved bond apart, and shows where new ones are waiting. Some forms do not last and turn into another one.
 - **Reactions:** cut and bond the molecules on the board until they have become others, before the energy runs out. Each cut uses one.
-- **Synthesis:** build a well-known compound from basic molecules in several steps. What a step makes stays on the board for the next step, and each step has its own energy.
+- **Synthesis:** build a well-known compound from basic molecules in several steps. What a step makes stays on the board for the next step. Cuts are free here.
 
 ## Run it
 
@@ -55,6 +55,8 @@ everything the step must make, and `keep` says which of those go on to the next 
 last step's `name` is the name of the compound.
 
 Every code in `goal` must be the canonical code of that molecule, the same form the board
-produces, and each step must keep to about twelve atoms, because the fewest cuts are worked
-out by trying every way to match them. `npm test` checks that a step's atoms balance, that its
-goal is reachable, and that nothing starts the board already solved.
+produces. `npm test` checks that a step's atoms balance, that its goal is reachable, and that
+nothing starts the board already solved.
+
+A ring can be drawn with its double bonds in two places, and both are the same molecule, so
+list the other drawing in `same` or the step will refuse a right answer.

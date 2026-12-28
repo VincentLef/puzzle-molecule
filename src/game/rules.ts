@@ -99,6 +99,9 @@ const SPARE_ENERGY = 2;
 /** Each cut uses one energy. Making bonds is free. */
 export const reactionEnergy = (reaction: Reaction): number => reactionPar(reaction) + SPARE_ENERGY;
 
+/** Every set of molecules that finishes a reaction: its goal, and any other drawing of it. */
+const goalsOf = ({ goal, same }: Reaction): string[][] => [goal, ...(same ?? [])];
+
 /** Whether the goal can still be made from this drawing by only making bonds. */
 export const withoutCuts = ({ goal }: Reaction, molecule: Molecule): boolean =>
   fewestCuts(molecule, together(goal.map(moleculeOf))) === 0;
@@ -106,11 +109,12 @@ export const withoutCuts = ({ goal }: Reaction, molecule: Molecule): boolean =>
 export type ReactionVerdict = { kind: 'open'; bondsLeft: number } | { kind: 'other' } | { kind: 'done' };
 
 /** Says whether the molecules on the board are the ones the reaction should make. */
-export function judgeReaction({ goal }: Reaction, molecule: Molecule): ReactionVerdict {
+export function judgeReaction(reaction: Reaction, molecule: Molecule): ReactionVerdict {
   const open = freeValences(molecule).reduce((sum, free) => sum + free, 0);
   if (open > 0) return { kind: 'open', bondsLeft: Math.ceil(open / 2) };
-  const made = pieces(molecule).map(canonicalCode).sort();
-  return { kind: made.join() === [...goal].sort().join() ? 'done' : 'other' };
+  const made = pieces(molecule).map(canonicalCode).sort().join();
+  const done = goalsOf(reaction).some((goal) => made === [...goal].sort().join());
+  return { kind: done ? 'done' : 'other' };
 }
 
 function findBond({ bonds }: Molecule, a: number, b: number): number {
