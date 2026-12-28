@@ -26,7 +26,7 @@ test('the menu changes the language of the whole game, and it is kept', async ({
 
   await page.goto('/');
   await page.getByRole('button', { name: 'English' }).click();
-  await expect(page.getByRole('link', { name: /^Find them all/ })).toContainText('1 of 25 forms found');
+  await expect(page.getByRole('link', { name: /^Find them all/ })).toContainText('1 of 50 forms found');
 });
 
 test.describe('in a French browser', () => {

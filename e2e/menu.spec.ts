@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 test('the menu leads to a mode, then a level, and back', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Puzzle Molecule' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Find them all/ })).toContainText('0 of 25 forms found');
+  await expect(page.getByRole('link', { name: /^Find them all/ })).toContainText('0 of 50 forms found');
   await page.getByRole('link', { name: /^Find them all/ }).click();
-  await expect(page.getByRole('link')).toHaveCount(10); // the tutorial, eight formulas and the way back
+  await expect(page.getByRole('link')).toHaveCount(17); // the tutorial, fifteen formulas and the way back
   await page.getByRole('link', { name: 'Menu' }).click();
   await page.getByRole('link', { name: /^Reactions/ }).click();
   await page.getByRole('link', { name: /^Ammonia/ }).click();
@@ -25,7 +25,7 @@ test('a level is started fresh, and back after "Next level" leads to the list', 
     await page.keyboard.press('Enter');
   }
   await page.getByRole('button', { name: 'Next level' }).click();
-  await expect(page.getByRole('heading', { name: 'Build C2H6O' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Build CH4' })).toBeVisible();
   await page.goBack();
   await page.getByRole('link', { name: 'H2O, 1 of 1 found' }).click();
   await expect(page.locator('[data-atom]')).toHaveCount(3);

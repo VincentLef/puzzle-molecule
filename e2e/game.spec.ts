@@ -56,6 +56,16 @@ test('plays every level to the end and keeps progress', async ({ page, hasTouch 
   await expect(status(page)).toContainText('Every living thing needs it.');
   await page.getByRole('button', { name: 'Next level' }).click();
 
+  // CH4: atoms are C, H×4.
+  await bondAll(page, [[0, 1], [0, 2], [0, 3], [0, 4]], hasTouch);
+  await expect(status(page)).toContainText('Methane! That is every form.');
+  await page.getByRole('button', { name: 'Next level' }).click();
+
+  // CH4O: atoms are C, H×4, O.
+  await bondAll(page, [[0, 1], [0, 2], [0, 3], [0, 5], [5, 4]], hasTouch);
+  await expect(status(page)).toContainText('Methanol! That is every form.');
+  await page.getByRole('button', { name: 'Next level' }).click();
+
   // C2H6O: atoms are C, C, H×6, O.
   await bondAll(page, [[0, 1], [1, 8], [8, 2], [0, 3], [0, 4], [0, 5], [1, 6], [1, 7]], hasTouch);
   await expect(status(page)).toContainText('Ethanol!');
@@ -87,7 +97,7 @@ test('plays every level to the end and keeps progress', async ({ page, hasTouch 
 
   await page.goto('/#find');
   await page.reload();
-  for (const score of ['H2O, 1 of 1', 'C2H6O, 2 of 2', 'C4H10, 2 of 2', 'C3H6, 2 of 2']) {
+  for (const score of ['H2O, 1 of 1', 'CH4, 1 of 1', 'CH4O, 1 of 1', 'C2H6O, 2 of 2', 'C4H10, 2 of 2', 'C3H6, 2 of 2']) {
     await expect(page.getByRole('link', { name: `${score} found` })).toBeVisible();
   }
 });

@@ -252,19 +252,27 @@ for (const [width, height] of [[360, 640], [412, 732], [844, 390], [915, 412]] a
   });
 }
 
-test('the cards of the largest map stay clear of each other', async ({ page, isMobile }) => {
-  const level = levels.find(({ id }) => id === 'c4h10o')!;
-  const state = { found: { c4h10o: level.forms.map(({ code }) => code) }, reacted: {}, made: {}, taught: true };
-  await page.addInitScript((saved) => localStorage.setItem('puzzle-molecule', saved), JSON.stringify({ state, version: 1 }));
-  await page.goto('/#find-c4h10o');
-  if (isMobile) await page.getByRole('button', { name: /^Map/ }).click();
-  await expect(page.locator('.map button')).toHaveCount(7);
-  const cards = await Promise.all((await page.locator('.map button').all()).map((card) => card.boundingBox()));
-  cards.forEach((a, i) => {
-    for (const b of cards.slice(i + 1)) {
-      const wide = Math.min(a!.x + a!.width, b!.x + b!.width) - Math.max(a!.x, b!.x);
-      const high = Math.min(a!.y + a!.height, b!.y + b!.height) - Math.max(a!.y, b!.y);
-      expect(Math.min(wide, high)).toBeLessThanOrEqual(0);
-    }
+for (const [id, count, language] of [['c4h10o', 7, 'en'], ['c3h6o', 9, 'en'], ['c3h6o', 9, 'fr']] as const) {
+  test(`the cards of the ${id} map stay clear of each other in ${language}`, async ({ page, isMobile }) => {
+    const level = levels.find((item) => item.id === id)!;
+    const state = { found: { [id]: level.forms.map(({ code }) => code) }, reacted: {}, made: {}, taught: true };
+    await page.addInitScript(
+      ([saved, speaks]) => {
+        localStorage.setItem('puzzle-molecule', saved!);
+        localStorage.setItem('puzzle-molecule-language', speaks!);
+      },
+      [JSON.stringify({ state, version: 1 }), JSON.stringify({ state: { language }, version: 1 })] as const,
+    );
+    await page.goto(`/#find-${id}`);
+    if (isMobile) await page.getByRole('button', { name: language === 'fr' ? /^Carte/ : /^Map/ }).click();
+    await expect(page.locator('.map button')).toHaveCount(count);
+    const cards = await Promise.all((await page.locator('.map button').all()).map((card) => card.boundingBox()));
+    cards.forEach((a, i) => {
+      for (const b of cards.slice(i + 1)) {
+        const wide = Math.min(a!.x + a!.width, b!.x + b!.width) - Math.max(a!.x, b!.x);
+        const high = Math.min(a!.y + a!.height, b!.y + b!.height) - Math.max(a!.y, b!.y);
+        expect(Math.min(wide, high)).toBeLessThanOrEqual(0);
+      }
+    });
   });
-});
+}

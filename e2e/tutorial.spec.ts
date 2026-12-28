@@ -83,7 +83,7 @@ test('the tutorial can be left for any level, and then stops asking for attentio
   }
   await page.getByRole('link', { name: 'Find them all' }).click();
   await expect(entry(page)).not.toHaveClass('next');
-  await expect(page.getByRole('link', { name: /^C2H6O,/ })).toHaveClass('next');
+  await expect(page.getByRole('link', { name: /^CH4,/ })).toHaveClass('next');
 });
 
 test('the tutorial helps after a wrong bond', async ({ page }) => {

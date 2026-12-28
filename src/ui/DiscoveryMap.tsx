@@ -33,18 +33,20 @@ export function DiscoveryMap({ level, found, here, onPick }: Props) {
   const { language, t } = useWords();
   const { known, at, lines, visible, next } = mapOf(level, found, here);
   if (!known.includes(true)) return <p className="note">{t.mapEmpty}</p>;
-  // Many forms need smaller cards to stay clear of each other.
+  // Many forms need smaller cards, further out, to stay clear of each other.
   const crowded = level.forms.length > 5;
+  const packed = level.forms.length > 7;
   const place = (i: number) => {
     const angle = -Math.PI / 2 + (2 * Math.PI * i) / level.forms.length;
-    return { x: 50 + (crowded ? 35 : 33) * Math.cos(angle), y: 50 + 39 * Math.sin(angle) };
+    const wide = packed ? 40 : crowded ? 35 : 33;
+    return { x: 50 + wide * Math.cos(angle), y: 50 + (packed ? 42 : 39) * Math.sin(angle) };
   };
   return (
     <>
       <p className="note">
         {at === -1 ? t.mapPick : t.mapNear(next)}
       </p>
-      <div className={crowded ? 'map crowded' : 'map'}>
+      <div className={`map${crowded ? ' crowded' : ''}${packed ? ' packed' : ''}`}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {lines.map(({ a, b, near }) => {
             const [p, q] = [place(a), place(b)];
