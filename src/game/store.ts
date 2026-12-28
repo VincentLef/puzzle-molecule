@@ -43,7 +43,7 @@ interface GameState extends Board {
   found: Record<string, string[]>;
   /** Fewest cuts used to finish each reaction, by its id. Saved. */
   reacted: Record<string, number>;
-  /** Whether the player has finished or skipped the tutorial. Saved. */
+  /** Whether the player has finished the tutorial. Saved. */
   taught: boolean;
   /** The last form completed on this board: where the player is on the map. */
   here: string | null;

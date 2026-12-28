@@ -3,7 +3,8 @@ import { itemsOf, type Mode } from '../game/store.ts';
 
 /**
  * The screen is in the address, after the #, so the back button and reloading work:
- * nothing (or #menu) for the menu, #tutorial, #find for the levels of a mode, #find-h2o for one level.
+ * nothing (or #menu) for the menu, #find for the levels of a mode, #find-h2o for one level.
+ * The tutorial is #find-tutorial, the first level of its mode.
  */
 export type Route =
   | { screen: 'menu' }
@@ -13,8 +14,10 @@ export type Route =
 
 export const linkTo = (mode: Mode, id?: string) => (id ? `#${mode}-${id}` : `#${mode}`);
 
+export const TUTORIAL = '#find-tutorial';
+
 export function parseRoute(hash: string): Route {
-  if (hash === '#tutorial') return { screen: 'tutorial' };
+  if (hash === TUTORIAL) return { screen: 'tutorial' };
   const [, mode, id] = /^#(find|reactions)(?:-(.+))?$/.exec(hash) ?? [];
   if (!mode) return { screen: 'menu' };
   const known = itemsOf(mode as Mode).some((item) => item.id === id);

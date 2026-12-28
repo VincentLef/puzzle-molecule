@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const status = (page: Page) => page.getByRole('status');
-const learn = (page: Page) => page.getByRole('link', { name: 'How to play' });
+const entry = (page: Page) => page.getByRole('link', { name: /^Tutorial/ });
 
 async function middle(page: Page, atom: number) {
   const disc = page.locator(`[data-atom="${atom}"] .disc`);
@@ -25,8 +25,11 @@ async function tapBond(page: Page, a: number, b: number) {
 
 test('the tutorial teaches the controls and the goal, then starts the first level', async ({ page }) => {
   await page.goto('/');
-  await expect(learn(page)).toHaveClass(/first/);
-  await learn(page).click();
+  await page.getByRole('link', { name: /^Find them all/ }).click();
+  // The first link after the way back.
+  await expect(page.getByRole('link').nth(1)).toHaveAccessibleName('Tutorial, not done yet');
+  await expect(entry(page)).toHaveClass('next');
+  await entry(page).click();
 
   await expect(status(page)).toContainText('Drag an oxygen (O) next to the carbon (C)');
   await expect(page.locator('.hand.drag')).toBeVisible();
@@ -56,26 +59,35 @@ test('the tutorial teaches the controls and the goal, then starts the first leve
   await drag(page, 1, 2);
   await expect(status(page)).toContainText('Dimethylamine! You found every form');
   expect((await board.boundingBox())!.height).toBeCloseTo(height, 0);
-  await page.getByRole('button', { name: 'Start playing' }).click();
+  await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Build H2O' })).toBeVisible();
 
-  await page.goto('/');
+  await page.goBack();
   await page.reload();
-  await expect(learn(page)).not.toHaveClass(/first/);
+  await expect(entry(page)).toHaveAccessibleName('Tutorial, done');
+  await expect(page.getByRole('link', { name: /^H2O/ })).toHaveClass('next');
   // It can be played again from the start.
-  await learn(page).click();
+  await entry(page).click();
   await expect(page.getByText('0 of 1 found')).toBeVisible();
   await expect(status(page)).toContainText('Drag an oxygen');
 });
 
-test('the tutorial can be skipped', async ({ page }) => {
-  await page.goto('/#tutorial');
-  await page.getByRole('link', { name: 'Skip tutorial' }).click();
-  await expect(learn(page)).not.toHaveClass(/first/);
+test('the tutorial can be left for any level, and then stops asking for attention', async ({ page }) => {
+  await page.goto('/#find-tutorial');
+  await page.getByRole('link', { name: 'Find them all' }).click();
+  await expect(entry(page)).toHaveClass('next');
+  await page.getByRole('link', { name: /^H2O/ }).click();
+  for (const atom of [0, 2, 1, 2]) {
+    await page.locator(`[data-atom="${atom}"]`).focus();
+    await page.keyboard.press('Enter');
+  }
+  await page.getByRole('link', { name: 'Find them all' }).click();
+  await expect(entry(page)).not.toHaveClass('next');
+  await expect(page.getByRole('link', { name: /^C2H6O/ })).toHaveClass('next');
 });
 
 test('the tutorial helps after a wrong bond', async ({ page }) => {
-  await page.goto('/#tutorial');
+  await page.goto('/#find-tutorial');
   await drag(page, 1, 0);
   await drag(page, 2, 1);
   await expect(status(page)).toContainText('The carbon needs both oxygens');

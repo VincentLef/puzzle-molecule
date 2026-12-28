@@ -21,14 +21,14 @@ export function Tutorial() {
 
   const last = level === lessons.at(-1);
   const about = !move && feedback?.kind === 'found' && level.forms.find(({ code }) => code === feedback.code)!.about;
-  const leave = (link: string) => {
+  const finish = () => {
     endTutorial();
-    replaceWith(link);
+    replaceWith(linkTo('find', levels[0]!.id));
   };
 
   return (
     <main>
-      <a className="back" href="#menu" onClick={endTutorial}>‹ Skip tutorial</a>
+      <a className="back" href={linkTo('find')}>‹ Find them all</a>
       <header>
         <h1>Build <Formula value={level.formula} /></h1>
         <p className="count">{codes.length} of {level.forms.length} found</p>
@@ -43,8 +43,8 @@ export function Tutorial() {
       <footer>
         <button onClick={undo} disabled={past.length === 0}>Undo</button>
         {!move && (
-          <button className="primary" onClick={last ? () => leave(linkTo('find', levels[0]!.id)) : nextLesson}>
-            {last ? 'Start playing' : 'Continue'}
+          <button className="primary" onClick={last ? finish : nextLesson}>
+            {last ? 'Next level' : 'Continue'}
           </button>
         )}
       </footer>
