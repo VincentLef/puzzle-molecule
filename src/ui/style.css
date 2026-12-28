@@ -82,6 +82,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .bond:hover .stroke { stroke: var(--accent); }
 
 .atom { cursor: grab; color: var(--chalk); }
+.atom:active { cursor: grabbing; }
 .atom-O { color: var(--oxygen); }
 .atom-H { color: var(--hydrogen); }
 .atom-hit { fill: transparent; }
@@ -92,7 +93,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .filled { color: var(--hydrogen); }
 .filled text { font: 400 20px var(--display); }
 .active .disc { stroke: var(--accent); stroke-width: 4; }
-.atom:focus-visible, .bond:focus-visible { outline: none; }
+.atom:focus, .bond:focus { outline: none; }
 .atom:focus-visible .disc, .bond:focus-visible .stroke { stroke: var(--accent); stroke-width: 5; }
 .refused { color: var(--wrong); animation: shake 0.35s; }
 

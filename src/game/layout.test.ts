@@ -3,9 +3,9 @@ import { canonicalCode } from '../chem/canonical.ts';
 import { labelledStructures } from '../chem/enumerate.ts';
 import { formulaAtoms, type Molecule } from '../chem/molecule.ts';
 import { levels } from '../levels/index.ts';
-import { crossings, openAngles, spread, tidy, type Point } from './layout.ts';
+import { crossings, openAngles, pull, spread, tidy, type Point } from './layout.ts';
 
-const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }];
+const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }, { width: 1250, height: 560 }];
 
 /** One drawing per form, with its hydrogens as atoms: the busiest boards a level can show. */
 const drawings = levels.flatMap(({ formula }) => {
@@ -23,7 +23,7 @@ it('builds every form bond by bond without crossings or overlaps', () => {
       let points = spread({ atoms, bonds: [] }, size);
       for (let count = 1; count <= bonds.length; count++) {
         const partial = { atoms, bonds: bonds.slice(0, count) };
-        points = tidy(partial, points, size);
+        points = tidy(partial, points, size, bonds[count - 1]!.b);
         expect(crossings(partial, points)).toBe(0);
       }
       // Discs have a radius of 25.
@@ -50,4 +50,17 @@ it('puts open bonds in the widest gaps', () => {
   expect(openAngles([], 4)).toHaveLength(4);
   const [only] = openAngles([0, Math.PI / 2], 1);
   expect(only).toBeCloseTo((5 * Math.PI) / 4);
+});
+
+it('drags bonded atoms along like beads on a string, and leaves the rest alone', () => {
+  const size = sizes[0]!;
+  const chain: Molecule = { atoms: ['C', 'C', 'C', 'C'], bonds: [{ a: 0, b: 1, order: 1 }, { a: 2, b: 1, order: 1 }] };
+  const start = [{ x: 100, y: 300 }, { x: 190, y: 300 }, { x: 280, y: 300 }, { x: 600, y: 100 }];
+  const far = pull(chain, start, 0, { x: 100, y: 500 }, size);
+  expect(far[0]).toEqual({ x: 100, y: 500 });
+  expect(Math.hypot(far[1]!.x - far[0]!.x, far[1]!.y - far[0]!.y)).toBeCloseTo(92);
+  expect(Math.hypot(far[2]!.x - far[1]!.x, far[2]!.y - far[1]!.y)).toBeCloseTo(92);
+  expect(far[3]).toEqual(start[3]);
+  // Towards its neighbour the string is slack, so nothing else moves.
+  expect(pull(chain, start, 0, { x: 170, y: 300 }, size).slice(1)).toEqual(start.slice(1));
 });

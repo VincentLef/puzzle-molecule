@@ -38,9 +38,10 @@ export function spread({ atoms }: Molecule, { width, height }: Size): Point[] {
 /**
  * Draws the molecule neatly, starting from where the atoms are. If bonds end up
  * crossing, tries other starting places and keeps the drawing with the fewest crossings.
+ * The anchor atom stays where it is, unless that would leave a crossing.
  */
-export function tidy(molecule: Molecule, start: Point[], size: Size): Point[] {
-  let best = relax(molecule, start, size);
+export function tidy(molecule: Molecule, start: Point[], size: Size, anchor?: number): Point[] {
+  let best = relax(molecule, start, size, anchor);
   let fewest = crossings(molecule, best);
   const linked = new Set(molecule.bonds.flatMap(({ a, b }) => [a, b]));
   for (let attempt = 1; attempt <= 12 && fewest > 0; attempt++) {
@@ -67,8 +68,37 @@ export function tidy(molecule: Molecule, start: Point[], size: Size): Point[] {
   return best;
 }
 
-/** Pulls bonded atoms together and pushes the others apart. */
-function relax({ atoms, bonds }: Molecule, start: Point[], size: Size): Point[] {
+/**
+ * Moves one atom while it is being dragged. Bonds act like string: atoms bonded
+ * to it trail behind once the bond is taut, and everything else stays still. A
+ * slack bond does not push, so an atom can be dragged onto its own neighbour.
+ */
+export function pull({ bonds }: Molecule, start: Point[], atom: number, to: Point, size: Size): Point[] {
+  const points = start.map((p) => ({ ...p }));
+  const held = points[atom]!;
+  held.x = to.x;
+  held.y = to.y;
+  clamp(held, size);
+  // Outwards from the held atom, so each atom follows the one nearer to the hand.
+  const reached = new Set([atom]);
+  for (const leader of reached) {
+    for (const { a, b } of bonds) {
+      const follower = a === leader ? b : b === leader ? a : leader;
+      if (reached.has(follower)) continue;
+      reached.add(follower);
+      const p = points[leader]!;
+      const q = points[follower]!;
+      const distance = Math.hypot(q.x - p.x, q.y - p.y);
+      if (distance <= BOND_LENGTH) continue;
+      q.x = p.x + ((q.x - p.x) * BOND_LENGTH) / distance;
+      q.y = p.y + ((q.y - p.y) * BOND_LENGTH) / distance;
+    }
+  }
+  return points;
+}
+
+/** Pulls bonded atoms together and pushes the others apart. The anchor atom does not move. */
+export function relax({ atoms, bonds }: Molecule, start: Point[], size: Size, anchor?: number): Point[] {
   const points = start.map((p) => ({ ...p }));
   const steps = 300;
   const between = bondDistances(atoms.length, bonds);
@@ -94,6 +124,7 @@ function relax({ atoms, bonds }: Molecule, start: Point[], size: Size): Point[] 
         q.y -= dy * shift;
       }
     }
+    if (anchor !== undefined) points[anchor] = { ...start[anchor]! };
     for (const p of points) clamp(p, size);
   }
   return points;

@@ -1,21 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import type { Point } from '../game/layout.ts';
 
 const DURATION = 260;
 
-/** Glides points to their new places. Jumps when the atoms change or motion is reduced. */
-export function useTween(target: Point[]): Point[] {
-  const [shown, setShown] = useState(target);
-  const current = useRef(target);
+/**
+ * Glides points to their new places. While `live` is given, during a drag, it is
+ * shown as is, with no delay, and the next glide starts from there.
+ */
+export function useTween(target: Point[], live: Point[] | null): Point[] {
+  const shown = useRef(target);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  if (live) shown.current = live;
+  // The old points do not fit when the level changes the atoms.
+  else if (shown.current.length !== target.length) shown.current = target;
 
+  const dragging = live !== null;
   useEffect(() => {
-    const from = current.current;
+    const from = shown.current;
+    if (dragging || from === target) return;
     const show = (points: Point[]) => {
-      current.current = points;
-      setShown(points);
+      shown.current = points;
+      redraw();
     };
-    if (from === target) return;
-    if (from.length !== target.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       show(target);
       return;
     }
@@ -34,8 +41,7 @@ export function useTween(target: Point[]): Point[] {
       if (t < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, dragging]);
 
-  // On the render where the level changes, the old points no longer fit the atoms.
-  return shown.length === target.length ? shown : target;
+  return shown.current;
 }

@@ -13,20 +13,32 @@ async function centre(page: Page, atom: number) {
 }
 
 /** Drags with a real finger on the phone project and with the mouse on desktop. */
-async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, touch: boolean) {
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  touch: boolean,
+  onMove?: (at: { x: number; y: number }) => Promise<void>,
+) {
   const path = [0.3, 0.7, 1].map((t) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }));
   if (touch) {
     const client = await page.context().newCDPSession(page);
     const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
       client.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [from]);
-    for (const point of path) await send('touchMove', [point]);
+    for (const point of path) {
+      await send('touchMove', [point]);
+      await onMove?.(point);
+    }
     await send('touchEnd', []);
     await client.detach();
   } else {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
-    for (const { x, y } of path) await page.mouse.move(x, y);
+    for (const point of path) {
+      await page.mouse.move(point.x, point.y);
+      await onMove?.(point);
+    }
     await page.mouse.up();
   }
 }
@@ -139,9 +151,49 @@ test('works from the keyboard', async ({ page }) => {
 test('a drop on empty space moves the atom', async ({ page, hasTouch }) => {
   const board = (await page.getByRole('group', { name: 'Board' }).boundingBox())!;
   const before = await centre(page, 0);
-  const corner = { x: board.x + board.width * 0.5, y: board.y + board.height * 0.85 };
+  const corner = { x: board.x + board.width * 0.8, y: board.y + board.height * 0.88 };
   await drag(page, before, corner, hasTouch);
   const after = await centre(page, 0);
   expect(Math.hypot(after.x - corner.x, after.y - corner.y)).toBeLessThan(4);
   await expect(page.locator('[data-bond]')).toHaveCount(0);
+});
+
+test('the held atom stays under the pointer and pulls its molecule along', async ({ page, hasTouch }) => {
+  await bondAll(page, [[0, 2]], hasTouch);
+  const board = (await page.getByRole('group', { name: 'Board' }).boundingBox())!;
+  const middle = await centre(page, 0);
+  // Grabbed off centre: the atom must keep that offset instead of jumping to the pointer.
+  const grab = { x: middle.x + 6, y: middle.y + 4 };
+  const partnerBefore = await centre(page, 2);
+  const end = { x: board.x + board.width * 0.3, y: board.y + board.height * 0.85 };
+  const now = async (atom: number) => {
+    const box = (await page.locator(`[data-atom="${atom}"] .disc`).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  await drag(page, grab, end, hasTouch, async (at) => {
+    // Polled, because the browser holds touch moves until its next frame.
+    const gap = async () => {
+      const atom = await now(0);
+      return Math.hypot(atom.x + 6 - at.x, atom.y + 4 - at.y);
+    };
+    await expect.poll(gap, { intervals: [16], timeout: 1000 }).toBeLessThan(2);
+  });
+  const partnerAfter = await now(2);
+  expect(Math.hypot(partnerAfter.x - partnerBefore.x, partnerAfter.y - partnerBefore.y)).toBeGreaterThan(20);
+  await expect(page.locator('[data-bond]')).toHaveCount(1);
+});
+
+test('a drop near an atom bonds it, without touching', async ({ page, hasTouch }) => {
+  const oxygen = await centre(page, 2);
+  const hydrogen = await centre(page, 0);
+  const disc = (await page.locator('[data-atom="2"] .disc').boundingBox())!;
+  // Discs have a radius of 25 units, so this stops 90 units from the oxygen.
+  const away = (90 / 50) * disc.width;
+  const distance = Math.hypot(hydrogen.x - oxygen.x, hydrogen.y - oxygen.y);
+  const stop = {
+    x: oxygen.x + ((hydrogen.x - oxygen.x) * away) / distance,
+    y: oxygen.y + ((hydrogen.y - oxygen.y) * away) / distance,
+  };
+  await drag(page, hydrogen, stop, hasTouch);
+  await expect(page.locator('[data-bond="0-2"]')).toHaveCount(1);
 });
