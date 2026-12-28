@@ -5,7 +5,7 @@ import { moleculeOf, pieces, together } from '../chem/structure.ts';
 import { levels } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { carriedInto, stepReaction, syntheses } from '../levels/syntheses.ts';
-import { arrange, crossings, enclosed, overlaps } from './layout.ts';
+import { arrange, crossings, enclosed, fitBoard, overlaps } from './layout.ts';
 import { formOnBoard, judge, judgeReaction, reactionEnergy, reactionPar, reactionStart, settled } from './rules.ts';
 import { useGame } from './store.ts';
 
@@ -68,7 +68,10 @@ describe('syntheses', () => {
       synthesis.steps.forEach((_, index) => {
         const reaction = stepReaction(synthesis, index);
         const molecule = reactionStart(reaction);
-        for (const size of [{ width: 800, height: 560 }, { width: 527, height: 560 }, { width: 480, height: 560 }]) {
+        // In pixels: two computers, a phone, and two phones too small for smaller atoms.
+        const frames = [[855, 540], [620, 645], [371, 412], [345, 297], [240, 280]] as const;
+        for (const [width, height] of frames) {
+          const { size } = fitBoard({ width, height }, molecule.atoms.length);
           const points = arrange(molecule, size);
           const where = `${reaction.id} at ${size.width} x ${size.height}`;
           expect(crossings(molecule, points), `${where}, crossings`).toBe(0);

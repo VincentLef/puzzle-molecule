@@ -5,7 +5,7 @@ import { levels, type Level } from '../levels/index.ts';
 import { reactions, type Reaction } from '../levels/reactions.ts';
 import { stepReaction, syntheses, type Synthesis } from '../levels/syntheses.ts';
 import { lessons } from '../levels/tutorial.ts';
-import { arrange, relax, spread, tidy, type Point, type Size } from './layout.ts';
+import { arrange, fitBoard, relax, spread, tidy, type Point, type Size } from './layout.ts';
 import {
   connect,
   cutBond,
@@ -45,7 +45,12 @@ export type Feedback =
   | { kind: 'failed'; at: number };
 
 interface GameState extends Board {
+  /** The frame of the board, in pixels. */
+  frame: Size;
+  /** The board, in board units. */
   size: Size;
+  /** How many times smaller than usual the board is drawn, because it is busy. */
+  zoom: number;
   mode: Mode;
   level: Level;
   /** The reaction on the board: a reaction of its own, or the current step of a synthesis. */
@@ -74,7 +79,8 @@ interface GameState extends Board {
   openTutorial: () => void;
   nextLesson: () => void;
   endTutorial: () => void;
-  resize: (size: Size) => void;
+  /** Fits the board to its frame, in pixels. */
+  resize: (frame: Size) => void;
   /** Bonds a to b. b stays in place. `from` is where a drag left the atoms. */
   bond: (a: number, b: number, from?: Point[]) => void;
   tapBond: (index: number) => void;
@@ -90,14 +96,18 @@ interface GameState extends Board {
   clear: () => void;
 }
 
-const freshBoard = (level: Level, size: Size): Board => {
+type Fitted = Board & ReturnType<typeof fitBoard>;
+
+const freshBoard = (level: Level, frame: Size): Fitted => {
   const molecule = startingMolecule(level);
-  return { molecule, points: spread(molecule, size), cuts: 0 };
+  const fit = fitBoard(frame, molecule.atoms.length);
+  return { ...fit, molecule, points: spread(molecule, fit.size), cuts: 0 };
 };
 
-const reactionBoard = (reaction: Reaction, size: Size): Board => {
+const reactionBoard = (reaction: Reaction, frame: Size): Fitted => {
   const molecule = reactionStart(reaction);
-  return { molecule, points: arrange(molecule, size), cuts: 0 };
+  const fit = fitBoard(frame, molecule.atoms.length);
+  return { ...fit, molecule, points: arrange(molecule, fit.size), cuts: 0 };
 };
 
 /** What can be started in a mode. */
@@ -159,18 +169,18 @@ export const useGame = create<GameState>()(
         });
       };
 
-      const start = (): Board => {
-        const { mode, level, reaction, size } = get();
-        return cutting(mode) ? reactionBoard(reaction, size) : freshBoard(level, size);
+      const start = (): Fitted => {
+        const { mode, level, reaction, frame } = get();
+        return cutting(mode) ? reactionBoard(reaction, frame) : freshBoard(level, frame);
       };
       /** A finished or failed reaction takes no more moves. */
       const over = () => ['reacted', 'failed'].includes(get().feedback?.kind ?? '');
       const reset = () => set({ ...start(), past: [], feedback: null, here: null });
 
-      const size = { width: 800, height: 560 };
+      const frame = { width: 800, height: 560 };
       const first = levels[0]!;
       return {
-        size,
+        frame,
         mode: 'find',
         level: first,
         reaction: reactions[0]!,
@@ -183,7 +193,7 @@ export const useGame = create<GameState>()(
         here: null,
         past: [],
         feedback: null,
-        ...freshBoard(first, size),
+        ...freshBoard(first, frame),
 
         open: (mode, id) => {
           if (mode === 'reactions') {
@@ -218,8 +228,10 @@ export const useGame = create<GameState>()(
           reset();
         },
         endTutorial: () => set({ taught: true }),
-        resize: (next) => {
+        resize: (frame) => {
           const { size: now, points, molecule, mode, past } = get();
+          const { size: next, zoom } = fitBoard(frame, molecule.atoms.length);
+          set({ frame, zoom });
           if (next.width === now.width && next.height === now.height) return;
           // Nothing has moved yet, so lay the board out for its real size.
           if (cutting(mode) && past.length === 0) {

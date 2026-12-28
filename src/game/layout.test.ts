@@ -3,7 +3,7 @@ import { canonicalCode } from '../chem/canonical.ts';
 import { labelledStructures } from '../chem/enumerate.ts';
 import { formulaAtoms, type Molecule } from '../chem/molecule.ts';
 import { levels } from '../levels/index.ts';
-import { crossings, openAngles, pull, spread, tidy, type Point } from './layout.ts';
+import { crossings, fitBoard, openAngles, pull, spread, tidy, type Point } from './layout.ts';
 
 const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }, { width: 1250, height: 560 }];
 
@@ -63,4 +63,20 @@ it('drags bonded atoms along like beads on a string, and leaves the rest alone',
   expect(far[3]).toEqual(start[3]);
   // Towards its neighbour the string is slack, so nothing else moves.
   expect(pull(chain, start, 0, { x: 170, y: 300 }, size).slice(1)).toEqual(start.slice(1));
+});
+
+it('draws a busy board smaller, but never too small to grab', () => {
+  const computer = { width: 620, height: 645 };
+  const phone = { width: 371, height: 412 };
+  for (const frame of [computer, phone]) {
+    const few = fitBoard(frame, 8);
+    const many = fitBoard(frame, 23);
+    expect(few.zoom).toBe(1);
+    expect(many.zoom).toBeGreaterThan(1.2);
+    expect(many.size.width / few.size.width).toBeCloseTo(many.zoom, 1);
+    // An atom is 50 units wide.
+    expect((50 * frame.width) / many.size.width).toBeGreaterThan(29.9);
+  }
+  // Atoms on a very small phone are already as small as they should get.
+  expect(fitBoard({ width: 240, height: 280 }, 24).zoom).toBe(1);
 });

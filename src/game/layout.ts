@@ -14,6 +14,25 @@ const BOND_LENGTH = 92;
 const CLEARANCE = 104;
 /** Closer than this, between centres, two atoms are drawn over each other. */
 const TOUCHING = 52;
+/** The board is never narrower or lower than this, in board units. */
+const MIN_WIDTH = 480;
+const MIN_HEIGHT = 560;
+/** Room for each atom, in square board units. A board with less is too busy. */
+const ROOM = 30000;
+/** A busy board shows at most this many units per pixel, which leaves atoms 30 pixels wide to grab. */
+const MOST_UNITS = 50 / 30;
+
+/**
+ * The board for a frame of this many pixels, in the shape of the frame. A busy board gets
+ * more units, so everything on it is drawn smaller: atoms, bonds and the distance at which
+ * they link. `zoom` says how many times smaller than on a board with few atoms.
+ */
+export function fitBoard({ width, height }: Size, atoms: number): { size: Size; zoom: number } {
+  const usual = Math.max(MIN_WIDTH / width, MIN_HEIGHT / height);
+  const roomy = Math.min(Math.sqrt((atoms * ROOM) / (width * height)), MOST_UNITS);
+  const units = Math.max(usual, roomy);
+  return { size: { width: Math.round(width * units), height: Math.round(height * units) }, zoom: units / usual };
+}
 
 /** Loose atoms in rows that fill the board. Heavier atoms take the middle. */
 export function spread({ atoms }: Molecule, { width, height }: Size): Point[] {
