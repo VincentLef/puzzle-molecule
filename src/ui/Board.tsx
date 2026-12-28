@@ -247,7 +247,12 @@ export function Board() {
         );
       })}
 
-      {failed && <rect className="eraser" x={-45} y={-70} width={90} height={140} rx={12} />}
+      {failed && (
+        <>
+          <rect className="smear" width={size.width} height={size.height} />
+          <rect className="eraser" x={-45} y={-70} width={90} height={140} rx={12} />
+        </>
+      )}
     </svg>
   );
 }
