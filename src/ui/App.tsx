@@ -141,14 +141,9 @@ export function App() {
     count = `${visibleClues.at(-1)!.fits.length} of ${level.forms.length} fit`;
     if (mystery.solved) next = { label: 'New mystery', go: game.newMystery };
     panel = (
-      <>
-        <ol className="clues" aria-label="Clues">
-          {visibleClues.map((clue) => <li key={clue.text}>{clue.text}</li>)}
-        </ol>
-        {mystery.shown < clues.length && !mystery.solved && (
-          <button onClick={game.moreClues}>Another clue</button>
-        )}
-      </>
+      <ol className="clues" aria-label="Clues">
+        {visibleClues.map((clue) => <li key={clue.text}>{clue.text}</li>)}
+      </ol>
     );
   } else {
     title = reaction.name;
@@ -239,6 +234,9 @@ export function App() {
         </button>
         {mode === 'find' && level.links.length > 0 && !wide && (
           <button onClick={() => map.current!.showModal()}>Map{away > 0 && ` (${away} new)`}</button>
+        )}
+        {mode === 'mystery' && mystery.shown < clues.length && !mystery.solved && (
+          <button onClick={game.moreClues}>Another clue</button>
         )}
         {next && <button className="primary" onClick={next.go}>{next.label}</button>}
       </footer>

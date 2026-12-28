@@ -3,6 +3,8 @@ import { canonicalCode } from '../chem/canonical.ts';
 import { labelledStructures } from '../chem/enumerate.ts';
 import { formulaAtoms, type Molecule } from '../chem/molecule.ts';
 import { levels } from '../levels/index.ts';
+import { formOnBoard } from './rules.ts';
+import { mysteryLevels } from './store.ts';
 import { crossings, openAngles, pull, spread, tidy, type Point } from './layout.ts';
 
 const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }, { width: 1250, height: 560 }];
@@ -34,6 +36,18 @@ it('builds every form bond by bond without crossings or overlaps', () => {
         expect(y).toBeGreaterThanOrEqual(50);
         expect(y).toBeLessThanOrEqual(size.height - 50);
       }
+    }
+  }
+});
+
+it('fits the forms of a mystery on the lower board of a phone', () => {
+  const size = { width: 480, height: 400 };
+  for (const level of mysteryLevels) {
+    for (const { code } of level.forms) {
+      const molecule = formOnBoard(level, code);
+      const points = tidy(molecule, spread({ ...molecule, bonds: [] }, size), size);
+      expect(crossings(molecule, points)).toBe(0);
+      expect(nearest(points)).toBeGreaterThan(54);
     }
   }
 });

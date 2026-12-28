@@ -9,6 +9,8 @@ const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluo
 /** The board is never narrower or lower than this, in board units. */
 const MIN_WIDTH = 480;
 const MIN_HEIGHT = 560;
+/** Mysteries have at most five loose atoms, and on a phone they share the screen with the clues. */
+const MIN_HEIGHT_MYSTERY = 400;
 const RADIUS = 25;
 /** Dropping an atom this close to another bonds them, between centres, in board units. */
 const REACH = 100;
@@ -54,12 +56,13 @@ export function Board() {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry!.contentRect;
       if (!width || !height) return;
-      const scale = Math.max(MIN_WIDTH / width, MIN_HEIGHT / height);
+      const lowest = mode === 'mystery' && width < 700 ? MIN_HEIGHT_MYSTERY : MIN_HEIGHT;
+      const scale = Math.max(MIN_WIDTH / width, lowest / height);
       resize({ width: Math.round(width * scale), height: Math.round(height * scale) });
     });
     observer.observe(svg.current!);
     return () => observer.disconnect();
-  }, [resize]);
+  }, [resize, mode]);
 
   useEffect(() => {
     setPicked(null);
