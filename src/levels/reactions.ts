@@ -34,7 +34,7 @@ export const reactions: Reaction[] = [
     name: 'Ethanol',
     start: ['CH2.CH2|0=1', WATER],
     goal: ['CH2.CH3.OH|0-1,0-2'],
-    about: 'Factories make alcohol this way, from ethene and hot steam.',
+    about: 'Factories make some alcohol this way, from ethene and hot steam. Most of it is brewed by yeast.',
   },
   {
     id: 'peroxide',
