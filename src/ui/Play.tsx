@@ -177,7 +177,10 @@ function Playing() {
                 aria-current={i === step ? 'step' : undefined}
               >
                 {item.name}
-                {brings.length > 0 && <> + <CodeList codes={brings} /></>}
+                {brings.length > 0 && (
+                  // Dim until the step that brings them in, so only what is on the board stands out.
+                  <span className={i >= step ? 'later' : ''}> + <CodeList codes={brings} /></span>
+                )}
               </li>
             );
           })}
