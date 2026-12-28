@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#find-h2o');
 });
 
 /** Waits for atoms to stop gliding, then gives the centre of one on screen. */
@@ -85,11 +85,11 @@ test('plays every level to the end and keeps progress', async ({ page, hasTouch 
   await bondAll(page, [[0, 2]], hasTouch);
   await expect(status(page)).toContainText('Cyclopropane! That is every form.');
 
+  await page.goto('/#find');
   await page.reload();
-  for (const score of ['1/1', '2/2', '2/2', '2/2']) {
-    await expect(page.getByRole('navigation')).toContainText(score);
+  for (const score of ['H2O, 1 of 1', 'C2H6O, 2 of 2', 'C4H10, 2 of 2', 'C3H6, 2 of 2']) {
+    await expect(page.getByRole('link', { name: `${score} found` })).toBeVisible();
   }
-  await expect(page.getByText('1 of 1 found')).toBeVisible();
 });
 
 test('refuses a bond over the valence', async ({ page, hasTouch }) => {
@@ -101,10 +101,10 @@ test('refuses a bond over the valence', async ({ page, hasTouch }) => {
 test('explains a found form without resizing the board', async ({ page }) => {
   const board = page.getByRole('group', { name: 'Board' });
   for (const [level, bonds, text] of [
-    [2, [[0, 1], [0, 2], [0, 3]], 'cooling gas inside many fridges'],
-    [3, [[0, 1], [1, 2], [0, 2]], 'put patients to sleep'],
+    ['c4h10', [[0, 1], [0, 2], [0, 3]], 'cooling gas inside many fridges'],
+    ['c3h6', [[0, 1], [1, 2], [0, 2]], 'put patients to sleep'],
   ] as const) {
-    await page.getByRole('navigation').getByRole('button').nth(level).click();
+    await page.goto(`/#find-${level}`);
     const before = await board.boundingBox();
     for (const atom of bonds.flat()) {
       await page.locator(`[data-atom="${atom}"]`).focus();
@@ -135,7 +135,7 @@ test('a tap on a found name shows its explanation again', async ({ page, hasTouc
 });
 
 test('taps bond atoms, change a bond, and undo', async ({ page }) => {
-  await page.getByRole('navigation').getByRole('button').nth(2).click();
+  await page.goto('/#find-c4h10');
   await page.locator('[data-atom="0"] .disc').click();
   await page.locator('[data-atom="1"] .disc').click();
   const bond = page.locator('[data-bond]');

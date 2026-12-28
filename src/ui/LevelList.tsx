@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react';
+import { formulaParts, type Formula as FormulaValue } from '../chem/molecule.ts';
+import { itemsOf, useGame, type Mode } from '../game/store.ts';
+import type { Level } from '../levels/index.ts';
+import { reactions } from '../levels/reactions.ts';
+import { Chalk } from './Chalk.tsx';
+import { CodeFormula, Formula } from './Formula.tsx';
+import { MODES, progressOf } from './modes.ts';
+import { linkTo } from './route.ts';
+
+const GROUPS: { name: string; holds: (forms: number) => boolean }[] = [
+  { name: 'One form', holds: (forms) => forms === 1 },
+  { name: 'Two or three', holds: (forms) => forms === 2 || forms === 3 },
+  { name: 'Five or more', holds: (forms) => forms > 3 },
+];
+
+const spoken = (formula: FormulaValue) =>
+  formulaParts(formula).map(([element, count]) => element + (count > 1 ? count : '')).join('');
+
+function FindLevels() {
+  const found = useGame((game) => game.found);
+  const levels = itemsOf('find');
+  const count = ({ id }: Level) => found[id]?.length ?? 0;
+  const next = levels.find((level) => count(level) < level.forms.length);
+  return GROUPS.map(({ name, holds }) => (
+    <section key={name}>
+      <h2>{name}</h2>
+      <ul>
+        {levels.filter(({ forms }) => holds(forms.length)).map((level) => (
+          <li key={level.id}>
+            <a
+              className={level === next ? 'next' : ''}
+              href={linkTo('find', level.id)}
+              aria-label={`${spoken(level.formula)}, ${count(level)} of ${level.forms.length} found`}
+            >
+              <strong><Formula value={level.formula} /></strong>
+              <span className="dots">
+                {level.forms.map(({ code }, i) => <i key={code} className={i < count(level) ? 'on' : ''} />)}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ));
+}
+
+function Side({ codes }: { codes: string[] }): ReactNode {
+  return [...new Set(codes)].map((code, i) => {
+    const times = codes.filter((other) => other === code).length;
+    return (
+      <span key={code}>
+        {i > 0 && ' + '}
+        {times > 1 && `${times} `}
+        <CodeFormula code={code} />
+      </span>
+    );
+  });
+}
+
+function ReactionLevels() {
+  const reacted = useGame((game) => game.reacted);
+  const next = reactions.find(({ id }) => reacted[id] === undefined);
+  return (
+    <section>
+      <ul className="wide">
+        {reactions.map((reaction) => {
+          const cuts = reacted[reaction.id];
+          return (
+            <li key={reaction.id}>
+              <a className={reaction === next ? 'next' : ''} href={linkTo('reactions', reaction.id)}>
+                <strong>{reaction.name}</strong>
+                <span><Side codes={reaction.start} /> → <Side codes={reaction.goal} /></span>
+                <small>{cuts === undefined ? 'Not done yet' : `Done with ${cuts} cut${cuts === 1 ? '' : 's'}`}</small>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const LISTS = { find: FindLevels, reactions: ReactionLevels };
+
+export function LevelList({ mode }: { mode: Mode }) {
+  const { found, reacted } = useGame();
+  const { name, about } = MODES.find((item) => item.mode === mode)!;
+  const List = LISTS[mode];
+  return (
+    <main className="levels">
+      <Chalk />
+      <a className="back" href="#menu">‹ Menu</a>
+      <header>
+        <h1 className="chalk">{name}</h1>
+        <p className="count">{progressOf(mode, found, reacted)}</p>
+      </header>
+      <p className="note">{about}</p>
+      <List />
+    </main>
+  );
+}

@@ -47,9 +47,8 @@ interface GameState extends Board {
   past: Board[];
   feedback: Feedback | null;
 
-  setMode: (mode: Mode) => void;
-  openLevel: (id: string) => void;
-  openReaction: (id: string) => void;
+  /** Starts a level, or a reaction, with a fresh board. */
+  open: (mode: Mode, id: string) => void;
   resize: (size: Size) => void;
   /** Bonds a to b. b stays in place. `from` is where a drag left the atoms. */
   bond: (a: number, b: number, from?: Point[]) => void;
@@ -75,6 +74,14 @@ const reactionBoard = (reaction: Reaction, size: Size): Board => {
   const molecule = reactionStart(reaction);
   return { molecule, points: tidy(molecule, spread(molecule, size), size), cuts: 0 };
 };
+
+/** What can be started in a mode. */
+export function itemsOf(mode: 'find'): Level[];
+export function itemsOf(mode: 'reactions'): Reaction[];
+export function itemsOf(mode: Mode): (Level | Reaction)[];
+export function itemsOf(mode: Mode): (Level | Reaction)[] {
+  return { find: levels, reactions }[mode];
+}
 
 let ticks = 0;
 
@@ -139,17 +146,12 @@ export const useGame = create<GameState>()(
         feedback: null,
         ...freshBoard(first, size),
 
-        setMode: (mode) => {
-          if (mode === get().mode) return;
-          set({ mode });
-          reset();
-        },
-        openLevel: (id) => {
-          set({ level: levels.find((candidate) => candidate.id === id) ?? first });
-          reset();
-        },
-        openReaction: (id) => {
-          set({ reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+        open: (mode, id) => {
+          if (mode === 'reactions') {
+            set({ mode, reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+          } else {
+            set({ mode, level: levels.find((candidate) => candidate.id === id) ?? first });
+          }
           reset();
         },
         resize: (next) => {
