@@ -113,7 +113,7 @@ function Playing() {
   const about =
     solved
       ? lastStep
-        ? `${reaction.about} ${synthesis.about}`
+        ? synthesis.about
         : reaction.about
       : feedback && ['found', 'reread', 'changed'].includes(feedback.kind) && 'code' in feedback
         ? level.forms.find((form) => form.code === feedback.code)!.about

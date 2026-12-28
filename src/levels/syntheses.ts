@@ -70,7 +70,7 @@ export const syntheses: Synthesis[] = [
         name: 'Ethanol',
         add: [ETHENE, WATER],
         goal: [ETHANOL],
-        about: 'Water opens the double bond of ethene. This makes most of the industrial alcohol in the world.',
+        about: 'Water opens the double bond of ethene. Factories use this route for alcohol meant for chemicals, while drinks and fuel alcohol are brewed by yeast.',
       },
       {
         name: 'Acetaldehyde',
