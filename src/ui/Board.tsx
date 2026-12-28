@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { freeValences } from '../chem/molecule.ts';
-import { openAngles, type Point } from '../game/layout.ts';
-import { judge } from '../game/rules.ts';
+import { openAngles, pull, type Point } from '../game/layout.ts';
+import { connect, judge } from '../game/rules.ts';
 import { useGame } from '../game/store.ts';
 import { useTween } from './useTween.ts';
 
@@ -9,27 +9,39 @@ const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluo
 const LANDSCAPE = { width: 800, height: 560 };
 const PORTRAIT = { width: 480, height: 640 };
 const RADIUS = 25;
-/** How close to an atom a finger may land, in board units. */
-const REACH = 46;
+/** Dropping an atom this close to another bonds them, in board units. */
+const REACH = 66;
+/** Atoms already bonded rest close together, so making the bond stronger takes a closer drop. */
+const REACH_BONDED = 46;
 /** Movement below this is a tap, not a drag. */
 const TAP = 10;
 
 interface Drag {
   atom: number;
   pointer: number;
-  from: Point;
-  to: Point;
+  /** Where the pointer went down. */
+  start: Point;
+  /** From the pointer to the middle of the atom, so the atom does not jump when grabbed. */
+  grip: Point;
+  /** Every atom, right now. */
+  points: Point[];
 }
 
 /**
- * Drag from atom to atom to bond them, or drop on empty space to move the atom.
+ * Atoms follow the pointer. Drop one next to another to bond them, or anywhere to move it.
  * Tapping one atom and then another also bonds them. Tapping a bond cycles it.
  */
 export function Board() {
-  const { molecule, points: target, size, level, feedback, bond, tapBond, move, resize } = useGame();
-  const points = useTween(target);
+  const { molecule, points: target, size, level, feedback, bond, tapBond, drop, resize } = useGame();
   const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [drag, showDrag] = useState<Drag | null>(null);
+  // Several pointer events can arrive before React draws, so handlers read the latest drag here.
+  const latest = useRef<Drag | null>(null);
+  const setDrag = (next: Drag | null) => {
+    latest.current = next;
+    showDrag(next);
+  };
+  const points = useTween(target, drag?.points ?? null);
   const [picked, setPicked] = useState<number | null>(null);
 
   useEffect(() => {
@@ -51,12 +63,16 @@ export function Board() {
     return { x, y };
   };
 
-  const atomNear = (spot: Point, except: number): number | null => {
+  /** The atom that would be bonded if the held atom were dropped now. */
+  const partner = ({ atom, points: now }: Drag): number | null => {
+    const held = now[atom]!;
     let best: number | null = null;
-    let nearest = REACH;
-    points.forEach((p, i) => {
-      const distance = Math.hypot(p.x - spot.x, p.y - spot.y);
-      if (i !== except && distance < nearest) {
+    let nearest = Infinity;
+    now.forEach((p, i) => {
+      if (i === atom) return;
+      const distance = Math.hypot(p.x - held.x, p.y - held.y);
+      const bonded = molecule.bonds.some(({ a, b }) => (a === atom && b === i) || (a === i && b === atom));
+      if (distance < (bonded ? REACH_BONDED : REACH) && distance < nearest) {
         best = i;
         nearest = distance;
       }
@@ -72,19 +88,25 @@ export function Board() {
     }
   };
 
-  // Takes the spot from the event: after a quick swipe the last move may not have rendered yet.
-  const release = ({ atom, from }: Drag, to: Point) => {
+  const follow = (held: Drag, event: PointerEvent): Drag => {
+    const { x, y } = locate(event);
+    const to = { x: x + held.grip.x, y: y + held.grip.y };
+    return { ...held, points: pull(molecule, held.points, held.atom, to, size) };
+  };
+
+  const release = (held: Drag, event: PointerEvent) => {
+    const end = locate(event);
     setDrag(null);
-    if (Math.hypot(to.x - from.x, to.y - from.y) < TAP) {
-      pick(atom);
+    if (Math.hypot(end.x - held.start.x, end.y - held.start.y) < TAP) {
+      pick(held.atom);
       return;
     }
     setPicked(null);
-    const other = atomNear(to, atom);
-    const home = points[atom]!;
-    if (other !== null) bond(atom, other);
-    // A drop back on the same atom is a change of mind.
-    else if (Math.hypot(to.x - home.x, to.y - home.y) > REACH) move(atom, to);
+    const last = follow(held, event);
+    const other = partner(last);
+    // A refused bond still leaves the atom where it was dropped.
+    if (other === null || !connect(molecule, held.atom, other)) drop(held.atom, last.points);
+    if (other !== null) bond(held.atom, other, last.points);
   };
 
   const onKey = (action: () => void) => (event: KeyboardEvent) => {
@@ -95,7 +117,8 @@ export function Board() {
 
   const free = freeValences(molecule);
   const complete = judge(level, molecule).kind === 'form';
-  const hover = drag ? atomNear(drag.to, drag.atom) : null;
+  const near = drag && partner(drag);
+  const hover = drag && near !== null && connect(molecule, drag.atom, near) ? near : null;
 
   return (
     <svg
@@ -105,10 +128,12 @@ export function Board() {
       role="group"
       aria-label="Board"
       onPointerMove={(event) => {
-        if (drag?.pointer === event.pointerId) setDrag({ ...drag, to: locate(event) });
+        const held = latest.current;
+        if (held?.pointer === event.pointerId) setDrag(follow(held, event));
       }}
       onPointerUp={(event) => {
-        if (drag?.pointer === event.pointerId) release(drag, locate(event));
+        const held = latest.current;
+        if (held?.pointer === event.pointerId) release(held, event);
       }}
       onPointerCancel={() => setDrag(null)}
     >
@@ -148,13 +173,13 @@ export function Board() {
         );
       })}
 
-      {drag && (
+      {drag && hover !== null && (
         <line
           className="stroke drawing"
           x1={points[drag.atom]!.x}
           y1={points[drag.atom]!.y}
-          x2={hover === null ? drag.to.x : points[hover]!.x}
-          y2={hover === null ? drag.to.y : points[hover]!.y}
+          x2={points[hover]!.x}
+          y2={points[hover]!.y}
         />
       )}
 
@@ -180,10 +205,11 @@ export function Board() {
               aria-pressed={picked === i}
               aria-label={`${NAMES[element]} ${i + 1}, ${free[i]} open`}
               onPointerDown={(event) => {
-                if (drag || event.button !== 0) return;
+                if (latest.current || event.button !== 0) return;
                 svg.current!.setPointerCapture(event.pointerId);
-                const spot = locate(event);
-                setDrag({ atom: i, pointer: event.pointerId, from: spot, to: spot });
+                const start = locate(event);
+                const grip = { x: p.x - start.x, y: p.y - start.y };
+                setDrag({ atom: i, pointer: event.pointerId, start, grip, points });
               }}
               onKeyDown={onKey(() => pick(i))}
             >

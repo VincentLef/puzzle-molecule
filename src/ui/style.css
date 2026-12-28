@@ -79,6 +79,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .bond:hover .stroke { stroke: var(--accent); }
 
 .atom { cursor: grab; color: var(--chalk); }
+.atom:active { cursor: grabbing; }
 .atom-O { color: var(--oxygen); }
 .atom-H { color: var(--hydrogen); }
 .atom-hit { fill: transparent; }
