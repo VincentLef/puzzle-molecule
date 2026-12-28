@@ -65,9 +65,9 @@ export function fillHydrogens(molecule: Molecule): Molecule {
   return { atoms, bonds };
 }
 
-/** Formula with carbon first, then hydrogen, then the rest alphabetically. */
+/** Formula with carbon first, then hydrogen, then the rest alphabetically. Ammonia is written NH3. */
 export function formulaParts(formula: Formula): [Element, number][] {
-  const rank = (e: Element) => (e === 'C' ? 0 : e === 'H' ? 1 : 2);
+  const rank = (e: Element) => (e === 'C' || (e === 'N' && !formula.C) ? 0 : e === 'H' ? 1 : 2);
   return (Object.entries(formula) as [Element, number][])
     .filter(([, count]) => count > 0)
     .sort(([x], [y]) => rank(x) - rank(y) || x.localeCompare(y));

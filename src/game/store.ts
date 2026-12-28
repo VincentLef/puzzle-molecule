@@ -2,28 +2,66 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Molecule } from '../chem/molecule.ts';
 import { levels, type Level } from '../levels/index.ts';
+import { reactions, type Reaction } from '../levels/reactions.ts';
+import { cluesFor } from './clues.ts';
 import { relax, spread, tidy, type Point, type Size } from './layout.ts';
-import { connect, cycleBond, judge, startingMolecule } from './rules.ts';
+import {
+  connect,
+  cutBond,
+  cycleBond,
+  formOnBoard,
+  judge,
+  judgeReaction,
+  reactionStart,
+  settled,
+  startingMolecule,
+} from './rules.ts';
+
+export type Mode = 'find' | 'mystery' | 'reactions';
 
 interface Board {
   molecule: Molecule;
   points: Point[];
+  /** Bonds cut so far. Only reactions count them. */
+  cuts: number;
+}
+
+export interface Mystery {
+  /** The form to work out. */
+  code: string;
+  /** How many clues the player can see. */
+  shown: number;
+  solved: boolean;
 }
 
 /** What just happened, for the message line. `at` changes each time, to replay animations. */
 export type Feedback =
   | { kind: 'refused'; atom: number; at: number }
-  | { kind: 'found' | 'repeat' | 'reread'; code: string; at: number };
+  | { kind: 'found' | 'repeat' | 'reread' | 'guess' | 'solved'; code: string; at: number }
+  /** An unstable form has turned into another one by itself. */
+  | { kind: 'changed'; from: string; code: string; at: number }
+  | { kind: 'reacted'; at: number };
 
 interface GameState extends Board {
   size: Size;
+  mode: Mode;
   level: Level;
-  /** Codes of the forms found so far, by level id. The only part that is saved. */
+  mystery: Mystery;
+  reaction: Reaction;
+  /** Codes of the forms found so far, by level id. Saved. */
   found: Record<string, string[]>;
+  /** Fewest cuts used to finish each reaction, by its id. Saved. */
+  reacted: Record<string, number>;
+  /** The last form completed on this board: where the player is on the map. */
+  here: string | null;
   past: Board[];
   feedback: Feedback | null;
 
+  setMode: (mode: Mode) => void;
   openLevel: (id: string) => void;
+  openReaction: (id: string) => void;
+  newMystery: () => void;
+  moreClues: () => void;
   resize: (size: Size) => void;
   /** Bonds a to b. b stays in place. `from` is where a drag left the atoms. */
   bond: (a: number, b: number, from?: Point[]) => void;
@@ -32,13 +70,30 @@ interface GameState extends Board {
   drop: (atom: number, from: Point[]) => void;
   /** Shows the explanation of a form found earlier. */
   reread: (code: string) => void;
+  /** Draws a form found earlier, to go on from there. */
+  revisit: (code: string) => void;
+  /** Turns an unstable form on the board into the one it becomes. */
+  settle: () => void;
   undo: () => void;
   clear: () => void;
 }
 
 const freshBoard = (level: Level, size: Size): Board => {
   const molecule = startingMolecule(level);
-  return { molecule, points: spread(molecule, size) };
+  return { molecule, points: spread(molecule, size), cuts: 0 };
+};
+
+const reactionBoard = (reaction: Reaction, size: Size): Board => {
+  const molecule = reactionStart(reaction);
+  return { molecule, points: tidy(molecule, spread(molecule, size), size), cuts: 0 };
+};
+
+/** A mystery needs a few forms to choose between. */
+export const mysteryLevels = levels.filter(({ forms }) => forms.length > 2);
+
+const pickMystery = ({ forms }: Level, last?: string): Mystery => {
+  const others = forms.filter(({ code }) => code !== last);
+  return { code: others[Math.floor(Math.random() * others.length)]!.code, shown: 1, solved: false };
 };
 
 let ticks = 0;
@@ -46,38 +101,99 @@ let ticks = 0;
 export const useGame = create<GameState>()(
   persist(
     (set, get) => {
-      /** Applies a new set of bonds, tidies the drawing and checks for a finished form. */
-      const apply = (molecule: Molecule, from?: Point[], anchor?: number) => {
-        const { level, found, past, points, size, molecule: before } = get();
-        const verdict = judge(level, molecule);
-        const known = found[level.id] ?? [];
-        let feedback: Feedback | null = null;
-        if (verdict.kind === 'form') {
-          const repeat = known.includes(verdict.code);
-          feedback = { kind: repeat ? 'repeat' : 'found', code: verdict.code, at: ++ticks };
-          if (!repeat) set({ found: { ...found, [level.id]: [...known, verdict.code] } });
+      /** What a new drawing means in the current mode. */
+      const outcome = (molecule: Molecule, cuts: number): Partial<GameState> => {
+        const { mode, level, found, mystery, reaction, reacted } = get();
+        const at = ++ticks;
+        if (mode === 'reactions') {
+          if (judgeReaction(reaction, molecule).kind !== 'done') return { feedback: null };
+          const best = Math.min(cuts, reacted[reaction.id] ?? Infinity);
+          return { feedback: { kind: 'reacted', at }, reacted: { ...reacted, [reaction.id]: best } };
         }
+        const verdict = judge(level, molecule);
+        if (verdict.kind !== 'form') return { feedback: null };
+        const { code } = verdict;
+        if (mode === 'mystery') {
+          const solved = code === mystery.code;
+          return {
+            feedback: { kind: solved ? 'solved' : 'guess', code, at },
+            mystery: { ...mystery, solved: solved || mystery.solved },
+          };
+        }
+        const known = found[level.id] ?? [];
+        if (known.includes(code)) return { feedback: { kind: 'repeat', code, at }, here: code };
+        return {
+          feedback: { kind: 'found', code, at },
+          here: code,
+          found: { ...found, [level.id]: [...known, code] },
+        };
+      };
+
+      const snapshot = (): Board => {
+        const { molecule, points, cuts } = get();
+        return { molecule, points, cuts };
+      };
+
+      /** Applies a new set of bonds, tidies the drawing and checks what it means. */
+      const apply = (molecule: Molecule, from?: Point[], anchor?: number, cuts = get().cuts) => {
+        const { past, points, size } = get();
         set({
+          ...outcome(molecule, cuts),
           molecule,
+          cuts,
           points: tidy(molecule, from ?? points, size, anchor),
-          past: [...past, { molecule: before, points }],
-          feedback,
+          past: [...past, snapshot()],
         });
       };
+
+      const start = (): Board => {
+        const { mode, level, reaction, size } = get();
+        return mode === 'reactions' ? reactionBoard(reaction, size) : freshBoard(level, size);
+      };
+      const reset = () => set({ ...start(), past: [], feedback: null, here: null });
 
       const size = { width: 800, height: 560 };
       const first = levels[0]!;
       return {
         size,
+        mode: 'find',
         level: first,
+        mystery: pickMystery(mysteryLevels[0]!),
+        reaction: reactions[0]!,
         found: {},
+        reacted: {},
+        here: null,
         past: [],
         feedback: null,
         ...freshBoard(first, size),
 
+        setMode: (mode) => {
+          const { mode: now, level } = get();
+          if (mode === now) return;
+          if (mode === 'mystery') {
+            const next = mysteryLevels.includes(level) ? level : mysteryLevels[0]!;
+            set({ mode, level: next, mystery: pickMystery(next) });
+          } else set({ mode });
+          reset();
+        },
         openLevel: (id) => {
           const level = levels.find((candidate) => candidate.id === id) ?? first;
-          set({ level, past: [], feedback: null, ...freshBoard(level, get().size) });
+          set(get().mode === 'mystery' ? { level, mystery: pickMystery(level) } : { level });
+          reset();
+        },
+        openReaction: (id) => {
+          set({ reaction: reactions.find((candidate) => candidate.id === id) ?? reactions[0]! });
+          reset();
+        },
+        newMystery: () => {
+          const { level, mystery } = get();
+          set({ mystery: pickMystery(level, mystery.code) });
+          reset();
+        },
+        moreClues: () => {
+          const { level, mystery } = get();
+          const shown = Math.min(mystery.shown + 1, cluesFor(level, mystery.code).length);
+          set({ mystery: { ...mystery, shown }, feedback: null });
         },
         resize: (next) => {
           const { size: now, points, molecule } = get();
@@ -96,30 +212,56 @@ export const useGame = create<GameState>()(
           if (next) apply(next, from, b);
           else set({ feedback: { kind: 'refused', atom: b, at: ++ticks } });
         },
-        tapBond: (index) => apply(cycleBond(get().molecule, index)),
+        tapBond: (index) => {
+          const { mode, molecule, cuts } = get();
+          if (mode === 'reactions') apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
+          else apply(cycleBond(molecule, index));
+        },
         drop: (atom, from) => {
-          const { points, size: area, molecule, past } = get();
-          set({
-            points: relax(molecule, from, area, atom),
-            past: [...past, { molecule, points }],
-          });
+          const { size: area, molecule, past } = get();
+          set({ points: relax(molecule, from, area, atom), past: [...past, snapshot()] });
         },
         reread: (code) => set({ feedback: { kind: 'reread', code, at: ++ticks } }),
+        revisit: (code) => {
+          const { level, points, size: area, past } = get();
+          const molecule = formOnBoard(level, code);
+          set({
+            molecule,
+            points: tidy(molecule, points, area),
+            past: [...past, snapshot()],
+            here: code,
+            feedback: { kind: 'reread', code, at: ++ticks },
+          });
+        },
+        settle: () => {
+          const { level, molecule } = get();
+          const next = settled(level, molecule);
+          if (!next) return;
+          apply(next.molecule);
+          set({ feedback: { kind: 'changed', from: next.from, code: next.to, at: ++ticks } });
+        },
         undo: () => {
-          const { past } = get();
+          const { past, mode, level, here } = get();
           const last = past.at(-1);
-          if (last) set({ ...last, past: past.slice(0, -1), feedback: null });
+          if (!last) return;
+          const verdict = mode === 'find' && judge(level, last.molecule);
+          set({
+            ...last,
+            past: past.slice(0, -1),
+            feedback: null,
+            here: verdict && verdict.kind === 'form' ? verdict.code : here,
+          });
         },
         clear: () => {
-          const { level, size: area, molecule, points, past } = get();
-          set({
-            ...freshBoard(level, area),
-            past: [...past, { molecule, points }],
-            feedback: null,
-          });
+          const { past } = get();
+          set({ ...start(), past: [...past, snapshot()], feedback: null, here: null });
         },
       };
     },
-    { name: 'puzzle-molecule', version: 1, partialize: ({ found }) => ({ found }) },
+    {
+      name: 'puzzle-molecule',
+      version: 1,
+      partialize: ({ found, reacted }) => ({ found, reacted }),
+    },
   ),
 );

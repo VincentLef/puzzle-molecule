@@ -2,6 +2,12 @@
 
 A browser puzzle game. Each level gives a formula. Bond its atoms within their valence limits, and find every way they can connect.
 
+There are three ways to play:
+
+- **Find them all:** a map links forms that are one moved bond apart, and shows where new ones are waiting. Some forms do not last and turn into another one.
+- **Mystery:** work out which form is meant from its clues.
+- **Reactions:** cut and bond the molecules on the board until they have become others, with as few cuts as possible.
+
 ## Run it
 
 Needs Node 22.18 or later.
@@ -21,8 +27,8 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 ## Where things are
 
 - `src/chem`: valence, the same-structure check, and the search for every form of a formula. No interface code.
-- `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated.
-- `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`) and state (`store.ts`).
+- `src/levels`: `definitions.ts` is written by hand, `levels.json` is generated, with the links of the map. `reactions.ts` holds the reactions.
+- `src/game`: board rules (`rules.ts`), atom placement (`layout.ts`), mystery clues (`clues.ts`) and state (`store.ts`).
 - `src/ui`: React screens and the SVG board. Colours and atom styles are in `style.css`.
 
 ## Add a level
@@ -30,3 +36,11 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 Add the formula to `src/levels/definitions.ts` with `forms: {}` and run `npm run levels`. It lists the code of every form that still needs text. Give each one a `name` and an `about`, the short explanation shown when the player finds it, and run it again. If a molecule is unstable or has no real use, say so in `about`.
 
 Forms are ways of connecting the atoms. Rings and unstable molecules count. Mirror images and cis/trans pairs count as one.
+
+If a form is unstable and turns into another one in real life, give it `becomes` with the code of that form. It must be one moved bond away.
+
+Mystery clues are worked out from the structures. If `npm test` says that clues do not leave one form, add a feature to `src/game/clues.ts`.
+
+## Add a reaction
+
+Add it to `src/levels/reactions.ts`, with the molecules before and after as structure codes. The fewest cuts are worked out by trying every way to match the atoms, so keep it to about ten atoms.
