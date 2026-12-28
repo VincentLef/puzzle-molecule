@@ -5,7 +5,7 @@ import { formulaAtoms, type Molecule } from '../chem/molecule.ts';
 import { levels } from '../levels/index.ts';
 import { crossings, openAngles, pull, spread, tidy, type Point } from './layout.ts';
 
-const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }];
+const sizes = [{ width: 800, height: 560 }, { width: 480, height: 640 }, { width: 1250, height: 560 }];
 
 /** One drawing per form, with its hydrogens as atoms: the busiest boards a level can show. */
 const drawings = levels.flatMap(({ formula }) => {

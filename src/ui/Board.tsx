@@ -6,8 +6,9 @@ import { useGame } from '../game/store.ts';
 import { useTween } from './useTween.ts';
 
 const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluorine', Cl: 'Chlorine', Br: 'Bromine' };
-const LANDSCAPE = { width: 800, height: 560 };
-const PORTRAIT = { width: 480, height: 640 };
+/** The board is never narrower or lower than this, in board units. */
+const MIN_WIDTH = 480;
+const MIN_HEIGHT = 560;
 const RADIUS = 25;
 /** Dropping an atom this close to another bonds them, in board units. */
 const REACH = 66;
@@ -45,11 +46,15 @@ export function Board() {
   const [picked, setPicked] = useState<number | null>(null);
 
   useEffect(() => {
-    const query = matchMedia('(orientation: portrait)');
-    const update = () => resize(query.matches ? PORTRAIT : LANDSCAPE);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
+    // The board takes the shape of its frame, so an atom can be dragged right up to every edge.
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry!.contentRect;
+      if (!width || !height) return;
+      const scale = Math.max(MIN_WIDTH / width, MIN_HEIGHT / height);
+      resize({ width: Math.round(width * scale), height: Math.round(height * scale) });
+    });
+    observer.observe(svg.current!);
+    return () => observer.disconnect();
   }, [resize]);
 
   useEffect(() => {
