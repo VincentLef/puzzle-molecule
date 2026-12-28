@@ -11,6 +11,7 @@ function message(level: Level, molecule: Molecule, feedback: Feedback | null, do
   if (feedback?.kind === 'refused') return 'No open bond left there. Each dot is one bond an atom can still make.';
   if (feedback) {
     const name = level.forms.find((form) => form.code === feedback.code)?.name;
+    if (feedback.kind === 'reread') return `${name}`;
     if (feedback.kind === 'repeat') return `You already found ${name}. Connect the atoms another way.`;
     return done ? `${name}! That is every form.` : `${name}! Now change the bonds to find another form.`;
   }
@@ -31,10 +32,13 @@ function message(level: Level, molecule: Molecule, feedback: Feedback | null, do
 }
 
 export function App() {
-  const { level, molecule, feedback, found, past, openLevel, undo, clear } = useGame();
+  const { level, molecule, feedback, found, past, openLevel, reread, undo, clear } = useGame();
   const codes = found[level.id] ?? [];
-  const names = level.forms.filter((form) => codes.includes(form.code)).map((form) => form.name);
-  const done = names.length === level.forms.length;
+  const known = level.forms.filter((form) => codes.includes(form.code));
+  const done = known.length === level.forms.length;
+  const about =
+    (feedback?.kind === 'found' || feedback?.kind === 'reread') &&
+    level.forms.find((form) => form.code === feedback.code)?.about;
   const next = levels[levels.indexOf(level) + 1];
 
   return (
@@ -59,7 +63,7 @@ export function App() {
           Build <Formula value={level.formula} />
         </h1>
         <p className="count">
-          {names.length} of {level.forms.length} found
+          {known.length} of {level.forms.length} found
         </p>
       </header>
 
@@ -67,14 +71,18 @@ export function App() {
 
       <p className="message" role="status">
         {message(level, molecule, feedback, done)}
+        {about && <span className="about">{about}</span>}
       </p>
 
       <ul className="collection" aria-label="Forms found">
-        {level.forms.map((form, i) => (
-          <li key={form.code} className={names[i] ? 'known' : ''}>
-            {names[i] ?? '?'}
-          </li>
-        ))}
+        {level.forms.map((slot, i) => {
+          const form = known[i];
+          return (
+            <li key={slot.code}>
+              {form ? <button onClick={() => reread(form.code)}>{form.name}</button> : <span>?</span>}
+            </li>
+          );
+        })}
       </ul>
 
       <footer>

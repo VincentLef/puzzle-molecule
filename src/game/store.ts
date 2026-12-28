@@ -13,7 +13,7 @@ interface Board {
 /** What just happened, for the message line. `at` changes each time, to replay animations. */
 export type Feedback =
   | { kind: 'refused'; atom: number; at: number }
-  | { kind: 'found' | 'repeat'; code: string; at: number };
+  | { kind: 'found' | 'repeat' | 'reread'; code: string; at: number };
 
 interface GameState extends Board {
   size: Size;
@@ -30,6 +30,8 @@ interface GameState extends Board {
   tapBond: (index: number) => void;
   /** Ends a drag without a bond: the atom stays where it was dropped. */
   drop: (atom: number, from: Point[]) => void;
+  /** Shows the explanation of a form found earlier. */
+  reread: (code: string) => void;
   undo: () => void;
   clear: () => void;
 }
@@ -102,6 +104,7 @@ export const useGame = create<GameState>()(
             past: [...past, { molecule, points }],
           });
         },
+        reread: (code) => set({ feedback: { kind: 'reread', code, at: ++ticks } }),
         undo: () => {
           const { past } = get();
           const last = past.at(-1);

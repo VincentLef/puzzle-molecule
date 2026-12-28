@@ -27,6 +27,6 @@ npm run dev -- --host   # --host lets a phone on the same Wi-Fi open it
 
 ## Add a level
 
-Add the formula to `src/levels/definitions.ts` with `names: {}` and run `npm run levels`. It lists the code of every form that needs a name. Name them all and run it again.
+Add the formula to `src/levels/definitions.ts` with `forms: {}` and run `npm run levels`. It lists the code of every form that still needs text. Give each one a `name` and an `about`, the short explanation shown when the player finds it, and run it again. If a molecule is unstable or has no real use, say so in `about`.
 
 Forms are ways of connecting the atoms. Rings and unstable molecules count. Mirror images and cis/trans pairs count as one.

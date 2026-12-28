@@ -53,6 +53,7 @@ test('plays every level to the end and keeps progress', async ({ page, hasTouch 
   // H2O: atoms are H, H, O.
   await bondAll(page, [[0, 2], [1, 2]], hasTouch);
   await expect(status(page)).toContainText('Water! That is every form.');
+  await expect(status(page)).toContainText('Every living thing needs it.');
   await page.getByRole('button', { name: 'Next level' }).click();
 
   // C2H6O: atoms are C, C, H×6, O.
@@ -95,6 +96,42 @@ test('refuses a bond over the valence', async ({ page, hasTouch }) => {
   await bondAll(page, [[0, 1], [0, 2]], hasTouch);
   await expect(status(page)).toContainText('No open bond left there');
   await expect(page.locator('[data-bond]')).toHaveCount(1);
+});
+
+test('explains a found form without resizing the board', async ({ page }) => {
+  const board = page.getByRole('group', { name: 'Board' });
+  for (const [level, bonds, text] of [
+    [2, [[0, 1], [0, 2], [0, 3]], 'cooling gas inside many fridges'],
+    [3, [[0, 1], [1, 2], [0, 2]], 'put patients to sleep'],
+  ] as const) {
+    await page.getByRole('navigation').getByRole('button').nth(level).click();
+    const before = await board.boundingBox();
+    for (const atom of bonds.flat()) {
+      await page.locator(`[data-atom="${atom}"]`).focus();
+      await page.keyboard.press('Enter');
+    }
+    await expect(status(page)).toContainText(text);
+    expect((await board.boundingBox())!.height).toBeCloseTo(before!.height, 0);
+    // The explanation belongs to the discovery, so it goes once the drawing changes.
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(status(page)).not.toContainText(text);
+  }
+});
+
+test('a tap on a found name shows its explanation again', async ({ page, hasTouch }) => {
+  await bondAll(page, [[0, 2], [1, 2]], hasTouch);
+  await page.reload();
+  const text = 'Every living thing needs it.';
+  await expect(status(page)).not.toContainText(text);
+  const board = page.getByRole('group', { name: 'Board' });
+  const before = (await board.boundingBox())!;
+  const name = page.getByRole('button', { name: 'Water' });
+  await (hasTouch ? name.tap() : name.click());
+  await expect(status(page)).toContainText(text);
+  await expect(page.locator('[data-bond]')).toHaveCount(0);
+  expect((await board.boundingBox())!.height).toBeCloseTo(before.height, 0);
+  await bondAll(page, [[0, 2]], hasTouch);
+  await expect(status(page)).not.toContainText(text);
 });
 
 test('taps bond atoms, change a bond, and undo', async ({ page }) => {
@@ -144,7 +181,8 @@ test('the held atom stays under the pointer and pulls its molecule along', async
   // Grabbed off centre: the atom must keep that offset instead of jumping to the pointer.
   const grab = { x: middle.x + 6, y: middle.y + 4 };
   const partnerBefore = await centre(page, 2);
-  const end = { x: board.x + board.width * 0.3, y: board.y + board.height * 0.85 };
+  // Near the bottom edge, so the pull is long enough on any board height.
+  const end = { x: board.x + board.width * 0.3, y: board.y + board.height - 58 };
   const now = async (atom: number) => {
     const box = (await page.locator(`[data-atom="${atom}"] .disc`).boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };

@@ -9,7 +9,8 @@
     "forms": [
       {
         "code": "OH2|",
-        "name": "Water"
+        "name": "Water",
+        "about": "Every living thing needs it. We drink it, wash with it and grow food with it."
       }
     ]
   },
@@ -24,11 +25,13 @@
     "forms": [
       {
         "code": "CH2.CH3.OH|0-1,0-2",
-        "name": "Ethanol"
+        "name": "Ethanol",
+        "about": "The alcohol in beer and wine. It is also used in hand sanitiser and as a fuel."
       },
       {
         "code": "CH3.CH3.O|0-2,1-2",
-        "name": "Dimethyl ether"
+        "name": "Dimethyl ether",
+        "about": "A gas that pushes the spray out of some aerosol cans. It can also replace diesel fuel."
       }
     ]
   },
@@ -42,11 +45,13 @@
     "forms": [
       {
         "code": "CH.CH3.CH3.CH3|0-1,0-2,0-3",
-        "name": "Isobutane"
+        "name": "Isobutane",
+        "about": "The cooling gas inside many fridges. It is also used in camping stoves and spray cans."
       },
       {
         "code": "CH2.CH2.CH3.CH3|0-1,0-2,1-3",
-        "name": "Butane"
+        "name": "Butane",
+        "about": "The fuel in most pocket lighters and many camping stoves."
       }
     ]
   },
@@ -60,11 +65,13 @@
     "forms": [
       {
         "code": "CH.CH2.CH3|0=1,0-2",
-        "name": "Propene"
+        "name": "Propene",
+        "about": "The building block of polypropylene, the plastic in food tubs, bottle caps and ropes."
       },
       {
         "code": "CH2.CH2.CH2|0-1,0-2,1-2",
-        "name": "Cyclopropane"
+        "name": "Cyclopropane",
+        "about": "Once used to put patients to sleep for surgery. It was dropped because it can explode."
       }
     ]
   }
