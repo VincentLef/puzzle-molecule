@@ -161,3 +161,18 @@ test('the held atom stays under the pointer and pulls its molecule along', async
   expect(Math.hypot(partnerAfter.x - partnerBefore.x, partnerAfter.y - partnerBefore.y)).toBeGreaterThan(20);
   await expect(page.locator('[data-bond]')).toHaveCount(1);
 });
+
+test('a drop near an atom bonds it, without touching', async ({ page, hasTouch }) => {
+  const oxygen = await centre(page, 2);
+  const hydrogen = await centre(page, 0);
+  const disc = (await page.locator('[data-atom="2"] .disc').boundingBox())!;
+  // Discs have a radius of 25 units, so this stops 90 units from the oxygen.
+  const away = (90 / 50) * disc.width;
+  const distance = Math.hypot(hydrogen.x - oxygen.x, hydrogen.y - oxygen.y);
+  const stop = {
+    x: oxygen.x + ((hydrogen.x - oxygen.x) * away) / distance,
+    y: oxygen.y + ((hydrogen.y - oxygen.y) * away) / distance,
+  };
+  await drag(page, hydrogen, stop, hasTouch);
+  await expect(page.locator('[data-bond="0-2"]')).toHaveCount(1);
+});

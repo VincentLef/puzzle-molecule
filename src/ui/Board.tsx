@@ -10,10 +10,13 @@ const NAMES = { H: 'Hydrogen', C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', F: 'Fluo
 const MIN_WIDTH = 480;
 const MIN_HEIGHT = 560;
 const RADIUS = 25;
-/** Dropping an atom this close to another bonds them, in board units. */
-const REACH = 66;
-/** Atoms already bonded rest close together, so making the bond stronger takes a closer drop. */
-const REACH_BONDED = 46;
+/** Dropping an atom this close to another bonds them, between centres, in board units. */
+const REACH = 100;
+/**
+ * A drop right on top of an atom. Needed to strengthen an existing bond, because
+ * bonded atoms already rest within REACH, and to be told that a bond is refused.
+ */
+const REACH_ONTO = 46;
 /** Movement below this is a tap, not a drag. */
 const TAP = 10;
 
@@ -68,21 +71,22 @@ export function Board() {
     return { x, y };
   };
 
-  /** The atom that would be bonded if the held atom were dropped now. */
+  /**
+   * The atom a drop would act on now: the nearest one that can take the bond,
+   * or else an atom right under the held one, whose refusal is worth showing.
+   */
   const partner = ({ atom, points: now }: Drag): number | null => {
     const held = now[atom]!;
-    let best: number | null = null;
-    let nearest = Infinity;
-    now.forEach((p, i) => {
-      if (i === atom) return;
-      const distance = Math.hypot(p.x - held.x, p.y - held.y);
-      const bonded = molecule.bonds.some(({ a, b }) => (a === atom && b === i) || (a === i && b === atom));
-      if (distance < (bonded ? REACH_BONDED : REACH) && distance < nearest) {
-        best = i;
-        nearest = distance;
-      }
-    });
-    return best;
+    const near = now
+      .map((p, i) => ({ i, distance: Math.hypot(p.x - held.x, p.y - held.y) }))
+      .filter(({ i, distance }) => i !== atom && distance < REACH)
+      .sort((p, q) => p.distance - q.distance);
+    const bonded = (i: number) =>
+      molecule.bonds.some(({ a, b }) => (a === atom && b === i) || (a === i && b === atom));
+    const able = near.find(
+      ({ i, distance }) => distance < (bonded(i) ? REACH_ONTO : REACH) && connect(molecule, atom, i),
+    );
+    return (able ?? near.find(({ distance }) => distance < REACH_ONTO))?.i ?? null;
   };
 
   const pick = (atom: number) => {
