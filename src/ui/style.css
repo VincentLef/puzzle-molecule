@@ -109,12 +109,10 @@ section strong { font: 400 2.1rem / 1.1 var(--display); }
 .dots i { width: 11px; height: 11px; border: 1.5px solid var(--dim); border-radius: 50%; }
 .dots .on { background: var(--accent); border-color: var(--accent); }
 
-/* The board, with the map, the clues or the goal beside it, or below it on a narrow screen. */
+/* The board, with the map or the goal beside it, or below it on a narrow screen. */
 .play { flex: 1; min-height: 0; display: flex; gap: 12px; }
 aside { width: 340px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .note { color: var(--dim); text-align: center; text-wrap: balance; }
-.clues { margin: 0; padding-left: 1.6em; display: grid; gap: 4px; }
-.clues li:last-child { color: var(--accent); }
 .goal { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .goal li { display: grid; justify-items: center; align-content: center; padding: 6px 14px; border: 1.5px solid var(--dim); border-radius: 10px; }
 
@@ -194,8 +192,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 @media (max-width: 899px) {
   .play { flex-direction: column; }
   aside { width: 100%; flex: none; max-height: 34dvh; }
-  /* A fixed height, so the board does not shrink with each clue. */
-  aside.mystery { height: 9.5em; }
   h1 { font-size: 2rem; }
 }
 .collection { list-style: none; padding: 0; }

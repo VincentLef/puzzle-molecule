@@ -4,8 +4,8 @@ test('the menu leads to a mode, then a level, and back', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Puzzle Molecule' })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Find them all/ })).toContainText('0 of 25 forms found');
-  await page.getByRole('link', { name: /^Mystery/ }).click();
-  await expect(page.getByRole('link')).toHaveCount(5); // four formulas and the way back
+  await page.getByRole('link', { name: /^Find them all/ }).click();
+  await expect(page.getByRole('link')).toHaveCount(9); // eight formulas and the way back
   await page.getByRole('link', { name: 'Menu' }).click();
   await page.getByRole('link', { name: /^Reactions/ }).click();
   await page.getByRole('link', { name: /^Ammonia/ }).click();

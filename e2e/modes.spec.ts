@@ -59,26 +59,6 @@ test('a change to the drawing stops vinyl alcohol from turning', async ({ page }
   await expect(page.getByText('1 of 3 found')).toBeVisible();
 });
 
-test('a mystery is solved by trying forms and asking for clues', async ({ page }) => {
-  await page.goto('/#mystery-c3h8o');
-  const clues = page.getByRole('list', { name: 'Clues' }).getByRole('listitem');
-  await expect(clues).toHaveCount(1);
-  const more = page.getByRole('button', { name: 'Another clue' });
-  while (await more.isVisible()) await more.click();
-  await expect(page.getByText('1 of 3 fit')).toBeVisible();
-
-  // C, C, C, O: 1-propanol, isopropyl alcohol, methoxyethane.
-  for (const pairs of [[[0, 1], [1, 2], [2, 3]], [[0, 1], [1, 2], [1, 3]], [[0, 1], [1, 3], [3, 2]]] as [number, number][][]) {
-    await page.getByRole('button', { name: 'Clear board' }).click({ force: true, timeout: 1000 }).catch(() => {});
-    await bond(page, pairs);
-    await expect(status(page)).toContainText(/Yes, I am|does not fit clue/);
-    if ((await status(page).textContent())!.includes('Yes, I am')) break;
-  }
-  await expect(status(page)).toContainText('Yes, I am');
-  await page.getByRole('button', { name: 'New mystery' }).click();
-  await expect(clues).toHaveCount(1);
-});
-
 test('reactions count cuts and remember what is done', async ({ page }) => {
   await page.goto('/#reactions-ethanol');
   // C, C, H×4, then O, H, H.

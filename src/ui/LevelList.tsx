@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { formulaParts, type Formula as FormulaValue } from '../chem/molecule.ts';
-import { itemsOf, mysteryLevels, useGame, type Mode } from '../game/store.ts';
+import { itemsOf, useGame, type Mode } from '../game/store.ts';
 import type { Level } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
 import { Chalk } from './Chalk.tsx';
@@ -45,22 +45,6 @@ function FindLevels() {
   ));
 }
 
-const MysteryLevels = () => (
-  <section>
-    <h2>Pick a formula</h2>
-    <ul>
-      {mysteryLevels.map(({ id, formula, forms }) => (
-        <li key={id}>
-          <a href={linkTo('mystery', id)}>
-            <strong><Formula value={formula} /></strong>
-            <small>{forms.length} suspects</small>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
 function Side({ codes }: { codes: string[] }): ReactNode {
   return [...new Set(codes)].map((code, i) => {
     const times = codes.filter((other) => other === code).length;
@@ -97,7 +81,7 @@ function ReactionLevels() {
   );
 }
 
-const LISTS = { find: FindLevels, mystery: MysteryLevels, reactions: ReactionLevels };
+const LISTS = { find: FindLevels, reactions: ReactionLevels };
 
 export function LevelList({ mode }: { mode: Mode }) {
   const { found, reacted } = useGame();

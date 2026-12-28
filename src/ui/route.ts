@@ -15,7 +15,7 @@ export const linkTo = (mode: Mode, id?: string) => (id ? `#${mode}-${id}` : `#${
 
 export function parseRoute(hash: string): Route {
   if (hash === '#tutorial') return { screen: 'tutorial' };
-  const [, mode, id] = /^#(find|mystery|reactions)(?:-(.+))?$/.exec(hash) ?? [];
+  const [, mode, id] = /^#(find|reactions)(?:-(.+))?$/.exec(hash) ?? [];
   if (!mode) return { screen: 'menu' };
   const known = itemsOf(mode as Mode).some((item) => item.id === id);
   return known
