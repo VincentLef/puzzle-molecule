@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formulaParts, type Formula as FormulaValue } from '../chem/molecule.ts';
+import { reactionPar } from '../game/rules.ts';
 import { itemsOf, useGame, type Mode } from '../game/store.ts';
 import type { Level } from '../levels/index.ts';
 import { reactions } from '../levels/reactions.ts';
@@ -76,6 +77,8 @@ function Side({ codes }: { codes: string[] }): ReactNode {
   });
 }
 
+const PARS = new Map(reactions.map((reaction) => [reaction.id, reactionPar(reaction)]));
+
 function ReactionLevels() {
   const reacted = useGame((game) => game.reacted);
   const next = reactions.find(({ id }) => reacted[id] === undefined);
@@ -89,7 +92,10 @@ function ReactionLevels() {
               <a className={reaction === next ? 'next' : ''} href={linkTo('reactions', reaction.id)}>
                 <strong>{reaction.name}</strong>
                 <span><Side codes={reaction.start} /> → <Side codes={reaction.goal} /></span>
-                <small>{cuts === undefined ? 'Not done yet' : `Done with ${cuts} cut${cuts === 1 ? '' : 's'}`}</small>
+                <small>
+                  {cuts === undefined ? 'Not done yet' : `Done with ${cuts} energy`}
+                  {cuts === PARS.get(reaction.id) && <span className="star" role="img" aria-label="Star"> ★</span>}
+                </small>
               </a>
             </li>
           );

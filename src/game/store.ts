@@ -12,9 +12,11 @@ import {
   formOnBoard,
   judge,
   judgeReaction,
+  reactionEnergy,
   reactionStart,
   settled,
   startingMolecule,
+  withoutCuts,
 } from './rules.ts';
 
 export type Mode = 'find' | 'reactions';
@@ -22,7 +24,7 @@ export type Mode = 'find' | 'reactions';
 interface Board {
   molecule: Molecule;
   points: Point[];
-  /** Bonds cut so far. Only reactions count them. */
+  /** Bonds cut so far. Only reactions count them: each cut uses one energy. */
   cuts: number;
 }
 
@@ -32,7 +34,11 @@ export type Feedback =
   | { kind: 'found' | 'repeat' | 'reread'; code: string; at: number }
   /** An unstable form has turned into another one by itself. */
   | { kind: 'changed'; from: string; code: string; at: number }
-  | { kind: 'reacted'; at: number };
+  | { kind: 'reacted'; at: number }
+  /** A cut was asked for with no energy left. */
+  | { kind: 'tired'; at: number }
+  /** The energy is gone and the goal needs another cut. */
+  | { kind: 'failed'; at: number };
 
 interface GameState extends Board {
   size: Size;
@@ -100,7 +106,10 @@ export const useGame = create<GameState>()(
         const { mode, level, found, reaction, reacted } = get();
         const at = ++ticks;
         if (mode === 'reactions') {
-          if (judgeReaction(reaction, molecule).kind !== 'done') return { feedback: null };
+          if (judgeReaction(reaction, molecule).kind !== 'done') {
+            const failed = cuts >= reactionEnergy(reaction) && !withoutCuts(reaction, molecule);
+            return { feedback: failed ? { kind: 'failed', at } : null };
+          }
           const best = Math.min(cuts, reacted[reaction.id] ?? Infinity);
           return { feedback: { kind: 'reacted', at }, reacted: { ...reacted, [reaction.id]: best } };
         }
@@ -137,6 +146,8 @@ export const useGame = create<GameState>()(
         const { mode, level, reaction, size } = get();
         return mode === 'reactions' ? reactionBoard(reaction, size) : freshBoard(level, size);
       };
+      /** A finished or failed reaction takes no more moves. */
+      const over = () => ['reacted', 'failed'].includes(get().feedback?.kind ?? '');
       const reset = () => set({ ...start(), past: [], feedback: null, here: null });
 
       const size = { width: 800, height: 560 };
@@ -187,14 +198,16 @@ export const useGame = create<GameState>()(
           });
         },
         bond: (a, b, from) => {
-          if (a === b) return;
+          if (a === b || over()) return;
           const next = connect(get().molecule, a, b);
           if (next) apply(next, from, b);
           else set({ feedback: { kind: 'refused', atom: b, at: ++ticks } });
         },
         tapBond: (index) => {
-          const { mode, molecule, cuts } = get();
-          if (mode === 'reactions') apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
+          if (over()) return;
+          const { mode, molecule, cuts, reaction } = get();
+          if (mode === 'reactions' && cuts >= reactionEnergy(reaction)) set({ feedback: { kind: 'tired', at: ++ticks } });
+          else if (mode === 'reactions') apply(cutBond(molecule, index), undefined, undefined, cuts + 1);
           else apply(cycleBond(molecule, index));
         },
         drop: (atom, from) => {

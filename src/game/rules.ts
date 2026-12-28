@@ -94,6 +94,15 @@ export const reactionStart = ({ start }: Reaction): Molecule => together(start.m
 export const reactionPar = (reaction: Reaction): number =>
   fewestCuts(reactionStart(reaction), together(reaction.goal.map(moleculeOf)));
 
+/** Energy a reaction gives on top of the least it can be done with. */
+const SPARE_ENERGY = 2;
+/** Each cut uses one energy. Making bonds is free. */
+export const reactionEnergy = (reaction: Reaction): number => reactionPar(reaction) + SPARE_ENERGY;
+
+/** Whether the goal can still be made from this drawing by only making bonds. */
+export const withoutCuts = ({ goal }: Reaction, molecule: Molecule): boolean =>
+  fewestCuts(molecule, together(goal.map(moleculeOf))) === 0;
+
 export type ReactionVerdict = { kind: 'open'; bondsLeft: number } | { kind: 'other' } | { kind: 'done' };
 
 /** Says whether the molecules on the board are the ones the reaction should make. */

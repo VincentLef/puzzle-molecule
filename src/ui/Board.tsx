@@ -131,13 +131,14 @@ export function Board({ guide = null }: { guide?: Move | null }) {
   const complete = mode !== 'reactions' && judge(level, molecule).kind === 'form';
   // An unstable form shakes before it changes.
   const trembling = mode === 'find' && complete && settled(level, molecule) !== null;
+  const failed = feedback?.kind === 'failed';
   const near = drag && partner(drag);
   const hover = drag && near !== null && connect(molecule, drag.atom, near) ? near : null;
 
   return (
     <svg
       ref={svg}
-      className={trembling ? 'board trembling' : 'board'}
+      className={`board${trembling ? ' trembling' : ''}${failed ? ' failed' : ''}`}
       viewBox={`0 0 ${size.width} ${size.height}`}
       role="group"
       aria-label="Board"
@@ -249,6 +250,12 @@ export function Board({ guide = null }: { guide?: Move | null }) {
       })}
 
       {guide && !drag && points === target && <Hand move={guide} from={points[guide.a]!} to={points[guide.b]!} />}
+      {failed && (
+        <>
+          <rect className="smear" width={size.width} height={size.height} />
+          <rect className="eraser" x={-45} y={-70} width={90} height={140} rx={12} />
+        </>
+      )}
     </svg>
   );
 }
